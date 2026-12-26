@@ -6,13 +6,18 @@ open Sutil.CoreElements
 
 open Browser.Navigator
 
-let view (playerId: string) (room: Room) =
+let view (playerId: string) (room: Room) (gameServer: GameServer) =
     let copyRoomCode _ =
         navigator.clipboard |> Option.iter (fun c ->
             room.Code
             |> c.writeText
             |> ignore
         )
+
+    let startGame _ =
+        gameServer.StartGame()
+        |> Promise.map (printfn "Started game: %b")
+        |> Promise.start
 
     fragment [
         Html.h1 "In a room"
@@ -34,4 +39,11 @@ let view (playerId: string) (room: Room) =
             (Seq.map Html.listItem
              >> Html.unorderedList)
         )
+
+        // Start game
+        if room.IsManager then
+            Html.button [
+                text "Start game"
+                onClick startGame []
+            ]
     ]

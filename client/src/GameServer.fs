@@ -1,23 +1,14 @@
 module Hubs
 
-open System.Collections.Generic
 open Fable.Core
 open SignalR
 open Thoth.Json
 
-// --- Shared ---
-type RoomDTO =
-    { Code: string
-      Players: HashSet<string> }
-
-type Message =
-    | NewPlayerConnected of string
-
+type Message with
     static member private decoder = Decode.Auto.generateDecoderCached ()
     static member decode msg = Decode.fromString Message.decoder msg
-// --- Shared ---
 
-type Room(code: string, gameServer: GameServer) =
+type Room(code: string, isManager: bool, gameServer: GameServer) =
     let players = Sutil.Store.make []
 
     do
@@ -37,6 +28,7 @@ type Room(code: string, gameServer: GameServer) =
         ) |> ignore
 
     member this.Code = code
+    member this.IsManager = isManager
     member this.Players = players
 
 
@@ -65,21 +57,35 @@ and GameServer() =
     member this.CreateRoom() : JS.Promise<Room> =
         connection.invoke "CreateRoom"
         |> unbox<JS.Promise<string>>
-        |> Promise.map (fun code -> Room(code, this))
+        |> Promise.map (fun code -> Room(code, true, this))
 
     member this.JoinRoom(code: string) : JS.Promise<Room option> =
         connection.invokeWithArgs "JoinRoom" code
         |> unbox<JS.Promise<bool>>
         |> Promise.map (function
             | false -> None
-            | true -> Some <| Room(code, this)
+            | true -> Some <| Room(code, false, this)
         )
 
     member this.RejoinRoom() : JS.Promise<Room option> =
-        connection.invoke "RejoinRoom"
-        |> unbox<JS.Promise<string option>>
-        |> Promise.map (Option.map (fun code -> Room(code, this)))
+        promise {
+            let! codeOpt =
+                connection.invoke "RejoinRoom"
+                |> unbox<JS.Promise<string option>>
+
+            match codeOpt with
+            | None -> return None
+            | Some code ->
+                let! isManager = this.IsManager(code)
+                return Some (Room(code, isManager, this))
+        }
 
     member this.GetPlayers(code: string) : JS.Promise<string array option> =
         connection.invokeWithArgs "GetPlayers" code
         |> unbox
+
+    member this.IsManager(code: string) : JS.Promise<bool> =
+        connection.invokeWithArgs "IsManager" code
+        |> unbox
+
+    member this.StartGame() : JS.Promise<bool> = connection.invoke "StartGame" |> unbox

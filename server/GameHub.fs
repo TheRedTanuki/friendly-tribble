@@ -7,21 +7,12 @@ open FsToolkit.ErrorHandling
 open Microsoft.AspNetCore.SignalR
 open Thoth.Json.Net
 
-// --- Shared ---
-type Room =
-    { Code: string
-      Players: HashSet<string> }
-
-type Message =
-    | NewPlayerConnected of string
-
-    static member private encoder = Encode.Auto.generateEncoderCached ()
-    static member encode msg =
+module Message =
+    let private encoder = Encode.Auto.generateEncoderCached ()
+    let encode msg =
         msg
-        |> Message.encoder
+        |> encoder
         |> Encode.toString 4
-// --- Shared ---
-
 
 module Code =
     let private characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray()
@@ -86,7 +77,9 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         let code = Code.create ()
         let room =
             { Code = code
-              Players = HashSet<_>() }
+              Manager = playerId
+              Players = HashSet<_>()
+              State = RoomState.BeforeGame }
 
         room.Players.Add playerId |> ignore
         roomStore.Add(code, room)
@@ -97,6 +90,7 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
 
         match roomStore.TryGetValue code with
         | false, _ -> false
+        | true, room when not room.State.IsBeforeGame -> false
         | true, room ->
             // Add player to the room
             if not <| room.Players.Add playerId then
@@ -121,3 +115,50 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         match roomStore.TryGetValue code with
         | false, _ -> None
         | true, room -> room.Players |> Seq.toArray |> Some
+
+    member this.IsManager(code: string) =
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        match roomStore.TryGetValue code with
+        | false, _ -> false
+        | true, room -> room.Manager = playerId
+
+    member this.StartGame() =
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        roomStore.Values |> Seq.exists (fun room ->
+            if room.Manager <> playerId then false else
+            if not room.State.IsBeforeGame then false else
+
+            let answerCards =
+                Seq.init 100 (fun i -> { Text = $"{i} answer" })
+                |> Stack
+
+            let cardsToFill =
+                Seq.init 100 (fun i -> { Parts = [| None; Some $"{i} answer" |] })
+                |> Stack
+
+            let pickCards count =
+                let rec aux c acc =
+                    if count <= 0 then
+                        acc
+                    else
+                        aux (c-1) (answerCards.Pop()::acc)
+
+                aux count []
+
+            let plateau =
+                { Points =
+                    room.Players
+                    |> Seq.map (fun p -> KeyValuePair(p, 0))
+                    |> Dictionary
+                  Cards =
+                    room.Players
+                    |> Seq.map (fun p -> KeyValuePair(p, pickCards 11))
+                    |> Dictionary
+                  AnswerCardsStack = answerCards
+                  CardsToFillStack = cardsToFill }
+
+            room.State <- RoomState.ChoosingAnswers (plateau, cardsToFill.Pop())
+            true
+        )

@@ -38,7 +38,7 @@ let app playerId gameServer state =
                     (State.InRoom >> Store.set state)
                     gameServer
             | State.InRoom room ->
-                Views.Lobby.view playerId room
+                Views.Lobby.view playerId room gameServer
         )
     ]
 

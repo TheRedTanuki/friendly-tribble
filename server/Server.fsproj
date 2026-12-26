@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\shared\Shared.fsproj" />
     <Compile Include="GameHub.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

@@ -30,8 +30,8 @@ let view enteredRoom (gameServer: GameServer) =
         ]
 
         Html.input [
-            text "Join room"
             Attr.typeSubmit
+            Attr.value "Join room"
         ]
 
         Html.button [
