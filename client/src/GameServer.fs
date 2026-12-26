@@ -75,6 +75,11 @@ and GameServer() =
             | true -> Some <| Room(code, this)
         )
 
+    member this.RejoinRoom() : JS.Promise<Room option> =
+        connection.invoke "RejoinRoom"
+        |> unbox<JS.Promise<string option>>
+        |> Promise.map (Option.map (fun code -> Room(code, this)))
+
     member this.GetPlayers(code: string) : JS.Promise<string array option> =
         connection.invokeWithArgs "GetPlayers" code
         |> unbox

@@ -110,6 +110,13 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
 
             true
 
+    member this.RejoinRoom() =
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        roomStore.Values
+        |> Seq.tryFind _.Players.Contains(playerId)
+        |> Option.map _.Code
+
     member this.GetPlayers(code: string) =
         match roomStore.TryGetValue code with
         | false, _ -> None

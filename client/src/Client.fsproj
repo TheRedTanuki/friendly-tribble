@@ -8,6 +8,8 @@
   <ItemGroup>
     <Compile Include="SignalR.fs" />
     <Compile Include="GameServer.fs" />
+    <Compile Include="Views\JoinRoom.fs" />
+    <Compile Include="Views\Lobby.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
