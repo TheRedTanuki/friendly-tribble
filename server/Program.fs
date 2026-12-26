@@ -20,6 +20,10 @@ let main args =
     ) |> ignore
     builder.Services.AddSignalR() |> ignore
 
+    // DI
+    builder.Services.AddSingleton(Hubs.RoomStore()) |> ignore
+    builder.Services.AddSingleton(Hubs.PlayerStore.create ()) |> ignore
+
     let app = builder.Build()
 
     // Configure the HTTP request pipeline.
