@@ -9,8 +9,12 @@
     <ProjectReference Include="..\shared\Shared.fsproj" />
     <Compile Include="src\SignalR.fs" />
     <Compile Include="src\GameServer.fs" />
+    <Compile Include="src\Types.fs" />
     <Compile Include="src\Views\JoinRoom.fs" />
     <Compile Include="src\Views\Lobby.fs" />
+    <Compile Include="src\Views\Game.ChoosingAnswers.fs" />
+    <Compile Include="src\Views\Game.ReadingAnswers.fs" />
+    <Compile Include="src\Views\Room.fs" />
     <Compile Include="src\Program.fs" />
   </ItemGroup>
 

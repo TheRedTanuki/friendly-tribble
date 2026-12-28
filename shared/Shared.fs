@@ -10,7 +10,8 @@ type AnswerCard =
     { Text: string }
 
 type Plateau =
-    { Points: Dictionary<string, int>
+    { QuestionMaster: string
+      Points: Dictionary<string, int>
       Cards: Dictionary<string, AnswerCard list>
       AnswerCardsStack: Stack<AnswerCard>
       CardsToFillStack: Stack<CardToFill> }
@@ -28,3 +29,4 @@ type Room =
 
 type Message =
     | NewPlayerConnected of string
+    | RoomStateChanged of RoomState
