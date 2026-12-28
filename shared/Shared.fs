@@ -18,8 +18,8 @@ type Plateau =
 
 type RoomState =
     | BeforeGame
-    | ChoosingAnswers of Plateau * CardToFill // Each player have to choose cards to fill the blanks
-    | ReadingAnswers of Plateau * CardToFill * Dictionary<string, AnswerCard> // The Question Master has to read the answers and choose the best one
+    | ChoosingAnswers of Plateau * CardToFill * Dictionary<string, AnswerCard array> // Each player have to choose cards to fill the blanks
+    | ReadingAnswers of Plateau * CardToFill * Dictionary<string, AnswerCard array> // The Question Master has to read the answers and choose the best one
 
 type Room =
     { Code: string

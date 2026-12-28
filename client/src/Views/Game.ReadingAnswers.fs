@@ -1,6 +1,6 @@
 module Views.Game.ReadingAnswers
 
-open Shared.Types
+open Shared
 open System.Collections.Generic
 open Hubs
 open Sutil
@@ -10,7 +10,7 @@ let view
     playerId
     (plateau: Plateau)
     (cardToFill: CardToFill)
-    (answers: Dictionary<string, AnswerCard>)
+    (answers: Dictionary<string, AnswerCard array>)
     (gameServer: GameServer)
     =
     fragment [
@@ -27,7 +27,7 @@ let view
         ]
 
         // Display answers
-        answers.Values
-        |> Seq.map (_.Text >> Html.listItem)
-        |> Html.unorderedList
+        // answers.Values
+        // |> Seq.map (_.Text >> Html.listItem)
+        // |> Html.unorderedList
     ]

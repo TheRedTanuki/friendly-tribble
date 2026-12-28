@@ -114,12 +114,12 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             if not room.State.IsBeforeGame then false else
 
             let answerCards =
-                Seq.init 100 (fun i -> { Text = $"{i} answer" })
+                Seq.init 100 (fun i -> { Text = string i })
                 |> Seq.randomShuffle
                 |> Stack
 
             let cardsToFill =
-                Seq.init 100 (fun i -> { Parts = [| None; Some $"{i} answer" |] })
+                Seq.init 100 (fun _ -> { Parts = [| Some "I prefer "; None; Some " over "; None |] })
                 |> Seq.randomShuffle
                 |> Stack
 
@@ -145,10 +145,34 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                   AnswerCardsStack = answerCards
                   CardsToFillStack = cardsToFill }
 
-            room.State <- RoomState.ChoosingAnswers (plateau, cardsToFill.Pop())
+            room.State <- RoomState.ChoosingAnswers (plateau, cardsToFill.Pop(), Dictionary())
 
             room.State
             |> Message.RoomStateChanged
             |> this.NotifyRoom room.Code
             true
         )
+
+    member this.SelectAnswer(cards: AnswerCard array) =
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        option {
+            let! room =
+                roomStore.Values
+                |> Seq.tryFind _.Players.Contains(playerId)
+
+            let! plateau, cardToFill, chosenCards =
+                match room.State with
+                | RoomState.ChoosingAnswers (plateau, cardToFill, chosenCards) ->
+                    Some (plateau, cardToFill, chosenCards)
+                | _ -> None
+
+            chosenCards.Remove playerId |> ignore // Allow the user to change answer
+            chosenCards.Add(playerId, cards)
+
+            (plateau, cardToFill, chosenCards)
+            |> RoomState.ChoosingAnswers
+            |> Message.RoomStateChanged
+            |> this.SendMessage room.Manager
+        }
+        |> Option.isSome

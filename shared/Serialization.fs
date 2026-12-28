@@ -55,7 +55,7 @@ let extra =
     |> Extra.withCodec stackCodec<AnswerCard>
     |> Extra.withCodec stackCodec<CardToFill>
     |> Extra.withCodec plateauCodec
-    |> Extra.withCodec dictionaryCodec<string, AnswerCard>
+    |> Extra.withCodec dictionaryCodec<string, AnswerCard array>
 
 type Message with
     static member encoder = Encode.Auto.generateEncoderCached<Message> (extra = extra)

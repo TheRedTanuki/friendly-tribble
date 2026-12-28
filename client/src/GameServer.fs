@@ -109,3 +109,6 @@ and GameServer(playerId: string) =
         )
 
     member this.StartGame() : JS.Promise<bool> = connection.invoke "StartGame" |> unbox
+
+    member this.SelectAnswer(cards: AnswerCard array) : JS.Promise<bool> =
+        connection.invokeWithArgs "SelectAnswer" cards |> unbox
