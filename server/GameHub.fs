@@ -170,9 +170,20 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             chosenCards.Remove playerId |> ignore // Allow the user to change answer
             chosenCards.Add(playerId, cards)
 
-            (plateau, cardToFill, chosenCards)
-            |> RoomState.ChoosingAnswers
-            |> Message.RoomStateChanged
-            |> this.SendMessage room.Manager
+            if chosenCards.Count = room.Players.Count - 1 then // If everyone answered
+                let newState =
+                    (plateau, cardToFill, chosenCards)
+                    |> RoomState.ReadingAnswers
+
+                room.State <- newState
+
+                newState
+                |> Message.RoomStateChanged
+                |> this.NotifyRoom room.Code
+            else
+                (plateau, cardToFill, chosenCards)
+                |> RoomState.ChoosingAnswers
+                |> Message.RoomStateChanged
+                |> this.SendMessage room.Manager
         }
         |> Option.isSome
