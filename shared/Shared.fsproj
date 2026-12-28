@@ -7,6 +7,12 @@
 
   <ItemGroup>
     <Compile Include="Shared.fs" />
+    <Compile Include="Serialization.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Thoth.Json.Core" Version="0.10.1" />
+    <PackageReference Include="Thoth.Json.Core.Auto" Version="0.2.0" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,6 @@
 module Views.Game.ChoosingAnswers
 
+open Shared
 open Hubs
 open Sutil
 open Sutil.CoreElements

@@ -1,5 +1,6 @@
 module Views.Room
 
+open Shared
 open Hubs
 open Sutil
 

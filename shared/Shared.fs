@@ -1,5 +1,5 @@
 [<AutoOpen>]
-module Shared
+module Shared.Types
 
 open System.Collections.Generic
 

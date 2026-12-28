@@ -1,5 +1,6 @@
 module Views.Game.ReadingAnswers
 
+open Shared.Types
 open System.Collections.Generic
 open Hubs
 open Sutil

@@ -5,61 +5,14 @@ open System.Collections.Generic
 open System.Threading.Tasks
 open FsToolkit.ErrorHandling
 open Microsoft.AspNetCore.SignalR
-open Thoth.Json.Net
+open Shared
+open Thoth.Json.System.Text.Json
 
-module Serialization =
-    let inline private hashSetEncoder<'a> : Encoder<HashSet<'a>> =
-        (fun (hashSet: HashSet<'a>) ->
-            hashSet
-            |> Seq.map (Encode.Auto.generateEncoder<'a> ())
-            |> Encode.seq
-        )
-    let inline private hashSetDecoder<'a> : Decoder<HashSet<'a>> =
-        Decode.array (Decode.Auto.generateDecoder<'a> ()) |> Decode.map HashSet
+module private Message =
+    let encode = Message.encoder >> Encode.toString 4
 
-    let inline private stackEncoder<'a> : Encoder<Stack<'a>> =
-        (fun (stack: Stack<'a>) ->
-            stack
-            |> Seq.map (Encode.Auto.generateEncoder<'a> ())
-            |> Encode.seq
-        )
-    let inline private stackDecoder<'a> : Decoder<Stack<'a>> =
-        Decode.array (Decode.Auto.generateDecoder<'a> ()) |> Decode.map Stack
-
-    let inline private dictionaryEncoder<'a, 'b> : Encoder<Dictionary<'a, 'b>> =
-        (fun (dict: Dictionary<'a, 'b>) ->
-            dict
-            |> Seq.map ((fun kv -> kv.Key, kv.Value) >> Encode.Auto.generateEncoder<'a * 'b> ())
-            |> Encode.seq
-        )
-    let inline private dictionaryDecoder<'a, 'b when 'a: equality> : Decoder<Dictionary<'a, 'b>> =
-        Decode.array (Decode.Auto.generateDecoder<'a * 'b> ())
-        |> Decode.map (Seq.map KeyValuePair >> Dictionary<'a, 'b>)
-
-    let extra =
-        Extra.empty
-        |> Extra.withCustom hashSetEncoder<string> hashSetDecoder<string>
-        |> Extra.withCustom stackEncoder<AnswerCard> stackDecoder<AnswerCard>
-        |> Extra.withCustom stackEncoder<CardToFill> stackDecoder<CardToFill>
-        |> Extra.withCustom dictionaryEncoder<string, int> dictionaryDecoder<string, int>
-        |> Extra.withCustom dictionaryEncoder<string, AnswerCard> dictionaryDecoder<string, AnswerCard>
-        |> Extra.withCustom dictionaryEncoder<string, AnswerCard list> dictionaryDecoder<string, AnswerCard list>
-
-module Message =
-    let private encoder = Encode.Auto.generateEncoderCached<Message> (extra = Serialization.extra)
-    let encode msg =
-        msg
-        |> encoder
-        |> Encode.toString 4
-
-module Room =
-    let private encoder =
-        Encode.Auto.generateEncoderCached<Room> (extra = Serialization.extra)
-
-    let encode msg =
-        msg
-        |> encoder
-        |> Encode.toString 4
+module private Room =
+    let encode = Room.encoder >> Encode.toString 4
 
 module Code =
     let private characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray()
