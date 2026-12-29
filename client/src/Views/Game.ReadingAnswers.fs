@@ -1,7 +1,6 @@
 module Views.Game.ReadingAnswers
 
 open Shared
-open System.Collections.Generic
 open Hubs
 open Sutil
 open Sutil.CoreElements
@@ -9,8 +8,6 @@ open Sutil.CoreElements
 let view
     playerId
     (plateau: Plateau)
-    (cardToFill: CardToFill)
-    (answers: Dictionary<string, AnswerCard array>)
     (gameServer: GameServer)
     =
     fragment [
@@ -18,7 +15,7 @@ let view
 
         // Display the card to fill
         Html.divc "card-to-fill" [
-            cardToFill.Parts
+            plateau.CardToFill.Parts
             |> Array.map (function
                 | Some t -> text t
                 | None -> text "_____"

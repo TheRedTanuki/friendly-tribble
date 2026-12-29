@@ -135,18 +135,19 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             let plateau =
                 { Points =
                     room.Players
-                    |> Seq.map (fun p -> KeyValuePair(p, 0))
-                    |> Dictionary
+                    |> Seq.map (fun p -> p, 0)
+                    |> Map.ofSeq
+                  CardToFill = cardsToFill.Pop()
+                  Answers = Map.empty
                   Cards =
                     room.Players
-                    |> Seq.map (fun p -> KeyValuePair(p, pickCards 11))
-                    |> Dictionary
+                    |> Seq.map (fun p -> p, pickCards 11)
+                    |> Map.ofSeq
                   QuestionMaster = playerId
                   AnswerCardsStack = answerCards
                   CardsToFillStack = cardsToFill }
 
-            room.State <- RoomState.ChoosingAnswers (plateau, cardsToFill.Pop(), Dictionary())
-
+            room.State <- RoomState.ChoosingAnswers plateau
             room.State
             |> Message.RoomStateChanged
             |> this.NotifyRoom room.Code
@@ -161,28 +162,23 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                 roomStore.Values
                 |> Seq.tryFind _.Players.Contains(playerId)
 
-            let! plateau, cardToFill, chosenCards =
+            let! plateau =
                 match room.State with
-                | RoomState.ChoosingAnswers (plateau, cardToFill, chosenCards) ->
-                    Some (plateau, cardToFill, chosenCards)
+                | RoomState.ChoosingAnswers plateau -> Some plateau
                 | _ -> None
 
-            chosenCards.Remove playerId |> ignore // Allow the user to change answer
-            chosenCards.Add(playerId, cards)
+            let newPlateau = // Allow the user to change answer
+                { plateau with
+                    Answers = plateau.Answers |> Map.add playerId cards }
 
-            if chosenCards.Count = room.Players.Count - 1 then // If everyone answered
-                let newState =
-                    (plateau, cardToFill, chosenCards)
-                    |> RoomState.ReadingAnswers
-
-                room.State <- newState
-
-                newState
+            if Map.count newPlateau.Answers = room.Players.Count - 1 then // If everyone answered
+                room.State <- RoomState.ReadingAnswers newPlateau
+                room.State
                 |> Message.RoomStateChanged
                 |> this.NotifyRoom room.Code
             else
-                (plateau, cardToFill, chosenCards)
-                |> RoomState.ChoosingAnswers
+                room.State <- RoomState.ChoosingAnswers newPlateau
+                room.State
                 |> Message.RoomStateChanged
                 |> this.SendMessage room.Manager
         }

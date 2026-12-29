@@ -1,6 +1,5 @@
 module Views.Game.ChoosingAnswers
 
-open System.Collections.Generic
 open Shared
 open Hubs
 open Sutil
@@ -33,13 +32,11 @@ let fullAnswer (cardToFill: CardToFill) (selectedCards: AnswerCard option array)
 let view
     playerId
     (plateau: Plateau)
-    (cardToFill: CardToFill)
-    (chosenCards: Dictionary<string, AnswerCard array>)
     (room: Room)
     (gameServer: GameServer)
     =
     let holeCount =
-        cardToFill.Parts
+        plateau.CardToFill.Parts
         |> Array.filter Option.isNone
         |> Array.length
 
@@ -80,7 +77,7 @@ let view
 
             // Display the card to fill
             Html.divc "card-to-fill" [
-                cardToFill.Parts
+                plateau.CardToFill.Parts
                 |> Array.map (function
                     | Some t -> text t
                     | None -> text "_____"
@@ -98,7 +95,7 @@ let view
                             Attr.className "playerCard"
                             text player
                         ]
-                        if chosenCards.ContainsKey player then
+                        if plateau.Answers |> Map.containsKey player then
                             text "Chose"
                         else
                             text "Not ready"
@@ -109,7 +106,7 @@ let view
         else
             Html.h1 "Fill the blanks!"
 
-            Bind.el (selectedCards, fullAnswer cardToFill)
+            Bind.el (selectedCards, fullAnswer plateau.CardToFill)
             |> List.singleton
             |> Html.divc "card-to-fill"
 
@@ -137,5 +134,5 @@ let view
                         |> Array.contains None
                         |> not
                     ))
-            ]        
+            ]
     ]
