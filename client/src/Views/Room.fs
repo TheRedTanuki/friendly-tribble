@@ -8,28 +8,31 @@ open Sutil.CoreElements
 let view playerId gameServer (room: Room) =
     let points =
         room.State |> Store.mapDistinct (function
-            | RoomState.BeforeGame -> -67
+            | RoomState.BeforeGame -> None
             | RoomState.ChoosingAnswers plateau
             | RoomState.ReadingAnswers plateau ->
                 plateau.Points
                 |> Map.tryFind playerId
                 |> Option.defaultValue -67
+                |> Some
         )
 
     fragment [
         // Points
-        Bind.el(points, fun points ->
-            Html.div [
-                Attr.style [
-                    Css.positionAbsolute
-                    Css.top 10
-                    Css.left 10
-                ]
+        Bind.el(points, function
+            | None -> Html.none
+            | Some points ->
+                Html.div [
+                    Attr.style [
+                        Css.positionAbsolute
+                        Css.top 10
+                        Css.left 10
+                    ]
 
-                points
-                |> sprintf "You have %i points"
-                |> text
-            ]
+                    points
+                    |> sprintf "You have %i points"
+                    |> text
+                ]
         )
 
         // Main view
