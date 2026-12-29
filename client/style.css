@@ -164,10 +164,63 @@ main {
     align-items: center;
 }
 
-li {
-    list-style-type: none;
+.handContainer {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.hand {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    width: max-content;
+    min-width: 100%;
+    padding: 10px 20px;
 }
 
 .card {
+    flex: 0 0 auto;
+    margin-right: -20px;
+    border-radius: 20px;
     background-color: var(--brand-light);
+    box-shadow: var(--text-black) -10px 0 20px -20px;
+    width: 330px;
+    height: 500px;
+}
+
+/* Spacer to the right of the scroll */
+.hand::after {
+    content: "";
+    flex: 0 0 20px;
+}
+
+.answer {
+    color: var(--text-white);
+    font-weight: 700;
+    font-size: large;
+}
+
+.answerButton {
+    background-color: #ff000000;
+    box-shadow: none;
+    width: min-content;
+    border-radius: 0px;
+    padding: 8px 18px;
+    font-size: large;
+    font-weight: 700;
+}
+
+.answerButtonSelected {
+    background-color: #00000000;
+    width: min-content;
+    border-radius: 999px;
+    border-style: solid;
+    border-color: var(--accent);
+    border-width: 2px;
+    padding: 8px 18px;
+    font-size: large;
+    font-weight: 700;
 }
