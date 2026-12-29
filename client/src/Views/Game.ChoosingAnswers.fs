@@ -113,17 +113,21 @@ let view
             |> List.singleton
             |> Html.divc "card-to-fill"
 
+            Html.div [
+                Attr.className "handContainer"
+                Html.div [
+                    Attr.className "hand"
+                    yield! (plateau.Cards[playerId]
+                    |> List.map (fun card ->
+                        Html.button [
+                            Attr.className "card"
+                            text card.Text
+                            onClick (selectCard card) [ PreventDefault ]
+                        ]
+                        |> Html.listItem))
+                ]
+            ]
             Html.section [
-                plateau.Cards[playerId]
-                |> List.map (fun card ->
-                    Html.button [
-                        Attr.className "card"
-                        text card.Text
-                        onClick (selectCard card) [ PreventDefault ]
-                    ]
-                    |> Html.listItem)
-                |> Html.main
-
                 Html.div [
                     Html.hr []
                     Html.button [
