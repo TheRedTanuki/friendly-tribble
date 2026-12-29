@@ -6,27 +6,34 @@ open System.Collections.Generic
 type CardToFill =
     { Parts: string option array }
 
+    member this.HoleCount =
+        this.Parts
+        |> Array.filter Option.isNone
+        |> Array.length
+
 type AnswerCard =
     { Text: string }
 
 type Plateau =
     { QuestionMaster: string
-      Points: Dictionary<string, int>
-      Cards: Dictionary<string, AnswerCard list>
+      CardToFill: CardToFill
+      Answers: Map<string, AnswerCard array>
+      Points: Map<string, int>
+      Cards: Map<string, AnswerCard list>
       AnswerCardsStack: Stack<AnswerCard>
       CardsToFillStack: Stack<CardToFill> }
 
 type RoomState =
     | BeforeGame
-    | ChoosingAnswers of Plateau * CardToFill * Dictionary<string, AnswerCard array> // Each player have to choose cards to fill the blanks
-    | ReadingAnswers of Plateau * CardToFill * Dictionary<string, AnswerCard array> // The Question Master has to read the answers and choose the best one
+    | ChoosingAnswers of Plateau // Each player have to choose cards to fill the blanks
+    | ReadingAnswers of Plateau  // The Question Master has to read the answers and choose the best one
 
 type Room =
     { Code: string
       Manager: string
-      Players: HashSet<string>
+      mutable Players: Map<string, string>
       mutable State: RoomState }
 
 type Message =
-    | NewPlayerConnected of string
+    | NewPlayerConnected of playerId: string * name: string
     | RoomStateChanged of RoomState

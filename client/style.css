@@ -178,7 +178,7 @@ main {
     flex-wrap: nowrap;
     width: max-content;
     min-width: 100%;
-    padding: 10px 20px;
+    padding: 10px 40px;
 }
 
 .card {

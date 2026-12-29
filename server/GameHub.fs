@@ -2,10 +2,11 @@ namespace Server.Hubs
 
 open System
 open System.Collections.Generic
+open System.Threading
 open System.Threading.Tasks
-open FsToolkit.ErrorHandling
 open Microsoft.AspNetCore.SignalR
 open Shared
+open FsToolkit.ErrorHandling
 open Thoth.Json.System.Text.Json
 
 module private Message =
@@ -43,70 +44,84 @@ type PlayerStore =
             this.PlayerId.Remove connectionId |> ignore
             this.ConnectionId.Remove playerId |> ignore
 
-
 type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
     inherit Hub()
+
+    let lockObject = Lock()
+    let lock f =
+        lockObject.Enter()
+        let r = f ()
+        lockObject.Exit()
+        r
 
     member private this.SendMessage playerId message =
         playerId
         |> playerStore.ConnectionId.TryGetValue
         |> ValueOption.ofPair
-        |> ValueOption.iter (fun connId ->
+        |> ValueOption.map (fun connId ->
             this.Clients
                 .Client(connId)
                 .SendAsync("ReceiveMessage", Message.encode message)
             |> ignore
         )
+        |> ValueOption.defaultWith (fun () -> printfn "Failed to find player %A" playerId)
 
     member private this.NotifyRoom roomId (message: Message) =
         roomStore[roomId].Players
-        |> Seq.iter (fun playerId -> this.SendMessage playerId message)
+        |> Map.iter (fun playerId _ -> this.SendMessage playerId message)
 
-    override this.OnDisconnectedAsync _ =
+    override this.OnDisconnectedAsync _ = lock (fun () ->
         playerStore.RemoveUser(this.Context.ConnectionId)
         Task.CompletedTask
+    )
 
-    member this.Register(playerId: string) =
+    member this.Register(playerId: string) = lock (fun () ->
         playerStore.AddPlayer(
             this.Context.ConnectionId,
             playerId
         )
+    )
 
-    member this.CreateRoom() =
+    member this.CreateRoom(name: string) = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
         let code = Code.create ()
         let room =
             { Code = code
               Manager = playerId
-              Players = HashSet<_>()
+              Players = Map.empty |> Map.add playerId name
               State = RoomState.BeforeGame }
 
-        room.Players.Add playerId |> ignore
         roomStore.Add(code, room)
         code
+    )
 
-    member this.JoinRoom(code: string) : string option =
+    member this.JoinRoom(code: string, name: string) : string option = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.TryGetValue code
         |> Option.ofPair
         |> Option.filter _.State.IsBeforeGame
-        |> Option.filter _.Players.Add(playerId) // Add player to the room
-        |> Option.teeSome (fun room -> // Notify room
-            playerId
+        |> Option.teeSome (fun room ->
+            // Add player to the room
+            room.Players <- room.Players |> Map.add playerId name
+
+            // Notify room
+            (playerId, name)
             |> Message.NewPlayerConnected
             |> this.NotifyRoom room.Code
         )
         |> Option.map Room.encode
+    )
 
-    member this.RejoinRoom() : string option =
+    member this.RejoinRoom() : string option = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.Values
-        |> Seq.tryFind _.Players.Contains(playerId)
+        |> Seq.tryFind (_.Players >> Map.containsKey playerId)
         |> Option.map Room.encode
+    )
 
-    member this.StartGame() =
+    member this.StartGame() = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.Values |> Seq.exists (fun room ->
@@ -133,57 +148,110 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                 aux count []
 
             let plateau =
-                { Points =
-                    room.Players
-                    |> Seq.map (fun p -> KeyValuePair(p, 0))
-                    |> Dictionary
-                  Cards =
-                    room.Players
-                    |> Seq.map (fun p -> KeyValuePair(p, pickCards 11))
-                    |> Dictionary
+                { Points = room.Players |> Map.map (fun _ _ -> 0)
+                  CardToFill = cardsToFill.Pop()
+                  Answers = Map.empty
+                  Cards = room.Players |> Map.map (fun _ _ -> pickCards 11)
                   QuestionMaster = playerId
                   AnswerCardsStack = answerCards
                   CardsToFillStack = cardsToFill }
 
-            room.State <- RoomState.ChoosingAnswers (plateau, cardsToFill.Pop(), Dictionary())
-
+            room.State <- RoomState.ChoosingAnswers plateau
             room.State
             |> Message.RoomStateChanged
             |> this.NotifyRoom room.Code
             true
         )
+    )
 
-    member this.SelectAnswer(cards: AnswerCard array) =
+    member this.SelectAnswer(cards: AnswerCard array) = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         option {
             let! room =
                 roomStore.Values
-                |> Seq.tryFind _.Players.Contains(playerId)
+                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
 
-            let! plateau, cardToFill, chosenCards =
+            let! plateau =
                 match room.State with
-                | RoomState.ChoosingAnswers (plateau, cardToFill, chosenCards) ->
-                    Some (plateau, cardToFill, chosenCards)
+                | RoomState.ChoosingAnswers plateau -> Some plateau
                 | _ -> None
 
-            chosenCards.Remove playerId |> ignore // Allow the user to change answer
-            chosenCards.Add(playerId, cards)
+            // Ensure the answer contains enough cards
+            if cards.Length <> plateau.CardToFill.HoleCount then
+                do! None
 
-            if chosenCards.Count = room.Players.Count - 1 then // If everyone answered
-                let newState =
-                    (plateau, cardToFill, chosenCards)
-                    |> RoomState.ReadingAnswers
+            let newPlateau = // Allow the user to change answer
+                { plateau with
+                    Answers = plateau.Answers |> Map.add playerId cards }
 
-                room.State <- newState
-
-                newState
+            if Map.count newPlateau.Answers = room.Players.Count - 1 then // If everyone answered
+                room.State <- RoomState.ReadingAnswers newPlateau
+                room.State
                 |> Message.RoomStateChanged
                 |> this.NotifyRoom room.Code
             else
-                (plateau, cardToFill, chosenCards)
-                |> RoomState.ChoosingAnswers
+                room.State <- RoomState.ChoosingAnswers newPlateau
+                room.State
                 |> Message.RoomStateChanged
-                |> this.SendMessage room.Manager
+                |> this.SendMessage plateau.QuestionMaster
         }
         |> Option.isSome
+    )
+
+    member this.ElectBestAnswer(answerPlayerId: string) = lock (fun () ->
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        option {
+            let! room =
+                roomStore.Values
+                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
+
+            let! plateau =
+                match room.State with
+                | RoomState.ReadingAnswers plateau -> Some plateau
+                | _ -> None
+
+            // Ensure player is the question master
+            if plateau.QuestionMaster <> playerId then do! None
+
+            let newPoints =
+                plateau.Points |> Map.change answerPlayerId (function
+                    | None -> None
+                    | Some p -> Some (p+1)
+                )
+
+            let newCards =
+                plateau.Cards |> Map.map (fun player cards ->
+                    let playedCards =
+                        plateau.Answers
+                        |> Map.tryFind player
+                        |> Option.defaultValue Array.empty
+
+                    let newCards =
+                        [ for _ = 1 to playedCards.Length do
+                            plateau.AnswerCardsStack.Pop() ]
+
+                    cards
+                    |> List.filter (fun card -> // Remove used cards
+                        playedCards
+                        |> Array.contains card
+                        |> not
+                    )
+                    |> List.append newCards
+                )
+
+            let newPlateau =
+                { plateau with
+                    QuestionMaster = answerPlayerId
+                    CardToFill = plateau.CardsToFillStack.Pop()
+                    Answers = Map.empty
+                    Points = newPoints
+                    Cards = newCards }
+
+            room.State <- RoomState.ChoosingAnswers newPlateau
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
+        }
+    )

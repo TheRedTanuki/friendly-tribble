@@ -28,34 +28,33 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
             ]
         ]
         // Player ID
-        Html.div[
+        Html.div [
             Attr.className "you"
             Html.text "You are "
             Html.div [
                 Attr.className "idCard"
-                Html.text playerId
+                Html.text (room.Players.Value |> Map.find playerId)
             ]
         ]
 
         Html.section [
             Attr.className "roomDisplay"
+
             // Players
-            Bind.el(
-                room.Players,
-                (Seq.map (fun player ->
-                    if player = playerId then
-                        Html.div [
-                            Attr.className "myPlayerCard"
-                            Html.text player
-                        ]
-                    else
-                        Html.div [
-                            Attr.className "playerCard"
-                            Html.text player
-                        ]
+            Bind.each(room.Players |> Store.map Map.toList, (fun (player, name) ->
+                Html.div [
+                    Attr.className (
+                        if player = playerId then
+                            "myPlayerCard"
+                        else
+                            "playerCard"
                     )
-                >> Html.main)
-            )
+                    Html.text name
+                ]
+            ))
+            |> List.singleton
+            |> Html.main
+
             // Start game
             if room.IsManager then
                 Html.hr []

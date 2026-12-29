@@ -18,26 +18,22 @@ module private Room =
 type Room(
         code: string,
         isManager: bool,
-        players: string array,
+        players: Map<string, string>,
         state: RoomState,
         gameServer: GameServer
     )
     =
-    let players =
-        players
-        |> List.ofArray
-        |> Sutil.Store.make
-
+    let players = Sutil.Store.make players
     let state = Sutil.Store.make state
 
     do
         gameServer.MessageReceived.Add (function
-            | Message.NewPlayerConnected name ->
-                name::players.Value
-                |> Sutil.Store.set players
+            | Message.NewPlayerConnected (playerId, name) ->
+                Sutil.Store.modify
+                    (Map.add playerId name)
+                    players
             | Message.RoomStateChanged newState ->
-                newState
-                |> Sutil.Store.set state
+                newState |> Sutil.Store.set state
         )
 
     member this.Code = code
@@ -49,7 +45,7 @@ type Room(
         Room(
             room.Code,
             room.Manager = playerId,
-            room.Players |> Seq.toArray,
+            room.Players,
             room.State,
             gameServer
         )
@@ -73,25 +69,25 @@ and GameServer(playerId: string) =
 
     member _.Register(playerId: string) =
         connection.start() |> Promise.bind (fun () ->
-            connection.invokeWithArgs "Register" playerId
+            connection.invokeWithArgs("Register", playerId)
             |> unbox<JS.Promise<bool>>
         )
 
-    member this.CreateRoom() : JS.Promise<Room> =
-        connection.invoke "CreateRoom"
+    member this.CreateRoom(name: string) : JS.Promise<Room> =
+        connection.invokeWithArgs("CreateRoom", name)
         |> unbox<JS.Promise<string>>
         |> Promise.map (fun code ->
             Room(
                 code,
                 true,
-                [| playerId |],
+                Map.empty |> Map.add playerId name,
                 RoomState.BeforeGame,
                 this
             )
         )
 
-    member this.JoinRoom(code: string) : JS.Promise<Room option> =
-        connection.invokeWithArgs "JoinRoom" code
+    member this.JoinRoom(code: string, name: string) : JS.Promise<Room option> =
+        connection.invokeWithArgs("JoinRoom", code, name)
         |> unbox<JS.Promise<string option>>
         |> Promise.map (fun roomStrOpt ->
             roomStrOpt
@@ -111,4 +107,7 @@ and GameServer(playerId: string) =
     member this.StartGame() : JS.Promise<bool> = connection.invoke "StartGame" |> unbox
 
     member this.SelectAnswer(cards: AnswerCard array) : JS.Promise<bool> =
-        connection.invokeWithArgs "SelectAnswer" cards |> unbox
+        connection.invokeWithArgs<AnswerCard array>("SelectAnswer", cards) |> unbox
+
+    member this.ElectBestAnswer(playerId: string) : JS.Promise<bool> =
+        connection.invokeWithArgs("ElectBestAnswer", playerId) |> unbox
