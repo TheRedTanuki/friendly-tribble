@@ -31,7 +31,8 @@ button {
     margin: 0.67em;
     width: min-content;
     height: min-content;
-
+    border-radius: 10px;
+    border-width: 1px;
     font-weight: 300;
     font-size: 30px;
 }
@@ -48,15 +49,21 @@ li {
     text-align: center;
 }
 
-.playerList {
-    display: block;
-    flex-direction: row;
-    gap: 20px;
-}
-
 .playerCard {
     background-color: #222222;
     padding: 3px 10px;
     border-radius:5px;
     color: #FFFFFF;
+}
+
+.playerReadyCard {
+    font-size: smaller;
+    display: inline-flex;
+    flex-direction: row;
+    gap: 5px;
+    align-items: center;
+}
+
+.card {
+    
 }

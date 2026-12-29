@@ -89,18 +89,23 @@ let view
             ]
 
             // Display the player states
-            room.Players.Value
-            |> List.map (fun player ->
-                Html.listItem [
-                    text player
-                    text ": "
-                    if chosenCards.ContainsKey player then
-                        text "Chose"
-                    else
-                        text "Not ready"
-                ]
-            )
-            |> Html.unorderedList
+            Html.section [
+                room.Players.Value
+                |> List.map (fun player ->
+                    Html.div [
+                        Attr.className "playerReadyCard"
+                        Html.div [
+                            Attr.className "playerCard"
+                            text player
+                        ]
+                        if chosenCards.ContainsKey player then
+                            text "Chose"
+                        else
+                            text "Not ready"
+                    ]
+                )
+                |> Html.main
+            ]
         else
             Html.h1 "Fill the blanks!"
 
@@ -108,24 +113,29 @@ let view
             |> List.singleton
             |> Html.divc "card-to-fill"
 
-            plateau.Cards[playerId]
-            |> List.map (fun card ->
-                Html.a [
-                    text card.Text
-                    Attr.href "#"
-                    onClick (selectCard card) [ PreventDefault ]
-                ]
-                |> Html.listItem)
-            |> Html.unorderedList
+            Html.section [
+                plateau.Cards[playerId]
+                |> List.map (fun card ->
+                    Html.button [
+                        Attr.className "card"
+                        text card.Text
+                        onClick (selectCard card) [ PreventDefault ]
+                    ]
+                    |> Html.listItem)
+                |> Html.main
 
-            Html.button [
-                text "Validate answer"
-                onClick validateAnswer []
-            ]
-            |> Bind.visibility
-                (selectedCards |> Store.map (fun selectedCards ->
-                    selectedCards
-                    |> Array.contains None
-                    |> not
-                ))
+                Html.div [
+                    Html.hr []
+                    Html.button [
+                        text "Validate answer"
+                        onClick validateAnswer []
+                    ]
+                ]
+                |> Bind.visibility
+                    (selectedCards |> Store.map (fun selectedCards ->
+                        selectedCards
+                        |> Array.contains None
+                        |> not
+                    ))
+            ]        
     ]
