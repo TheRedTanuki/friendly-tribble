@@ -20,30 +20,34 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
         |> Promise.start
 
     fragment [
-        Html.h1 "In a room"
-        // Player ID
-        Html.div $"You are {playerId}"
-
-        // Code
-        Html.div [
-            Html.label [ text $"Room code: {room.Code}" ]
+        Html.article [
+            Html.h1 [ text "ROOM CODE" ]
             Html.button [
-                text "copy"
+                Attr.className "code"
+                text $"{room.Code}"
                 onClick copyRoomCode []
             ]
         ]
+        // Player ID
+        Html.div $"You are {playerId}"
 
-        // Players
-        Bind.el(
-            room.Players,
-            (Seq.map Html.listItem
-             >> Html.unorderedList)
-        )
-
-        // Start game
-        if room.IsManager then
-            Html.button [
-                text "Start game"
-                onClick startGame []
-            ]
+        Html.section [
+            // Players
+            Bind.el(
+                room.Players,
+                (Seq.map (fun player ->
+                    Html.div [
+                        Attr.className "playerCard"
+                        Html.text player
+                    ])
+                >> Html.main)
+            )
+            // Start game
+            if room.IsManager then
+                Html.hr []
+                Html.button [
+                    text "Start game"
+                    onClick startGame []
+                ]
+        ]
     ]

@@ -1,0 +1,62 @@
+body {
+    text-align: center;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+h1 {
+    font-weight: 700;
+}
+
+section {
+    border-radius: 10px;
+    background-color: #FFFFFF;
+    display: inline-block;
+    margin: 10px;
+    border: 1px solid #b3b3b3;
+    padding: 10px;
+}
+
+article {
+    display: inline-flex;
+    gap: 10px;
+}
+
+button {
+    display: block;
+    width: 100%;
+}
+
+.code {
+    display: inline-block;
+    margin: 0.67em;
+    width: min-content;
+    height: min-content;
+
+    font-weight: 300;
+    font-size: 30px;
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    gap:3px;
+    text-align: left;
+}
+
+li {
+    list-style-type: none;
+    text-align: center;
+}
+
+.playerList {
+    display: block;
+    flex-direction: row;
+    gap: 20px;
+}
+
+.playerCard {
+    background-color: #222222;
+    padding: 3px 10px;
+    border-radius:5px;
+    color: #FFFFFF;
+}

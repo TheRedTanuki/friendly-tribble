@@ -140,7 +140,7 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
 
             let pickCards count =
                 let rec aux c acc =
-                    if count <= 0 then
+                    if c <= 0 then
                         acc
                     else
                         aux (c-1) (answerCards.Pop()::acc)

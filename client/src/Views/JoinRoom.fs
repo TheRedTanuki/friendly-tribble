@@ -19,28 +19,32 @@ let view enteredRoom (gameServer: GameServer) =
         disposeOnUnmount [ roomCode ]
         on "submit" onSubmit [ PreventDefault ]
 
-        Html.h1 "Looking for a room"
-
+        Html.h1 "LOOKING FOR A ROOM"
         Html.section [
-            Html.label [ text "Room code:" ]
-            Html.input [
-                Attr.typeText
-                Bind.attr("value", roomCode)
+            Html.main [
+                Html.article [
+                    Html.input [
+                        Attr.typeText
+                        Attr.placeholder "ROOM CODE"
+                        Bind.attr("value", roomCode)
+                    ]
+                    Html.input [
+                        Attr.typeSubmit
+                        Attr.value "JOIN"
+                    ]
+                ]
             ]
-        ]
 
-        Html.input [
-            Attr.typeSubmit
-            Attr.value "Join room"
-        ]
+            Html.hr []
 
-        Html.button [
-            text "Create room"
-            onClick
-                (fun _ ->
-                    gameServer.CreateRoom()
-                    |> Promise.iter enteredRoom
-                )
-                []
+            Html.button [
+                text "CREATE"
+                onClick
+                    (fun _ ->
+                        gameServer.CreateRoom()
+                        |> Promise.iter enteredRoom
+                    )
+                    []
+            ]
         ]
     ]
