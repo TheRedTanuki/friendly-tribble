@@ -45,14 +45,16 @@ let questionMasterView plateau (room: Room) =
         ]
 
         // Display the player states
-        room.Players.Value |> List.map (fun player ->
+        room.Players.Value
+        |> Map.toSeq
+        |> Seq.map (fun (player, name) ->
             if player = plateau.QuestionMaster then Html.none else
 
             Html.div [
                 Attr.className "playerReadyCard"
                 Html.div [
                     Attr.className "playerCard"
-                    text player
+                    text name
                 ]
                 if plateau.Answers |> Map.containsKey player then
                     text "Chose"

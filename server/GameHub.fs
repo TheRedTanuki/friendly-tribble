@@ -68,7 +68,7 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
 
     member private this.NotifyRoom roomId (message: Message) =
         roomStore[roomId].Players
-        |> Seq.iter (fun playerId -> this.SendMessage playerId message)
+        |> Map.iter (fun playerId _ -> this.SendMessage playerId message)
 
     override this.OnDisconnectedAsync _ = lock (fun () ->
         playerStore.RemoveUser(this.Context.ConnectionId)
@@ -82,29 +82,31 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         )
     )
 
-    member this.CreateRoom() = lock (fun () ->
+    member this.CreateRoom(name: string) = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
         let code = Code.create ()
         let room =
             { Code = code
               Manager = playerId
-              Players = HashSet<_>()
+              Players = Map.empty |> Map.add playerId name
               State = RoomState.BeforeGame }
 
-        room.Players.Add playerId |> ignore
         roomStore.Add(code, room)
         code
     )
 
-    member this.JoinRoom(code: string) : string option = lock (fun () ->
+    member this.JoinRoom(code: string, name: string) : string option = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.TryGetValue code
         |> Option.ofPair
         |> Option.filter _.State.IsBeforeGame
-        |> Option.filter _.Players.Add(playerId) // Add player to the room
-        |> Option.teeSome (fun room -> // Notify room
-            playerId
+        |> Option.teeSome (fun room ->
+            // Add player to the room
+            room.Players <- room.Players |> Map.add playerId name
+
+            // Notify room
+            (playerId, name)
             |> Message.NewPlayerConnected
             |> this.NotifyRoom room.Code
         )
@@ -115,7 +117,7 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.Values
-        |> Seq.tryFind _.Players.Contains(playerId)
+        |> Seq.tryFind (_.Players >> Map.containsKey playerId)
         |> Option.map Room.encode
     )
 
@@ -146,16 +148,10 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                 aux count []
 
             let plateau =
-                { Points =
-                    room.Players
-                    |> Seq.map (fun p -> p, 0)
-                    |> Map.ofSeq
+                { Points = room.Players |> Map.map (fun _ _ -> 0)
                   CardToFill = cardsToFill.Pop()
                   Answers = Map.empty
-                  Cards =
-                    room.Players
-                    |> Seq.map (fun p -> p, pickCards 11)
-                    |> Map.ofSeq
+                  Cards = room.Players |> Map.map (fun _ _ -> pickCards 11)
                   QuestionMaster = playerId
                   AnswerCardsStack = answerCards
                   CardsToFillStack = cardsToFill }
@@ -174,7 +170,7 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         option {
             let! room =
                 roomStore.Values
-                |> Seq.tryFind _.Players.Contains(playerId)
+                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
 
             let! plateau =
                 match room.State with
@@ -209,7 +205,7 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         option {
             let! room =
                 roomStore.Values
-                |> Seq.tryFind _.Players.Contains(playerId)
+                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
 
             let! plateau =
                 match room.State with

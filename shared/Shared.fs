@@ -31,9 +31,9 @@ type RoomState =
 type Room =
     { Code: string
       Manager: string
-      Players: HashSet<string>
+      mutable Players: Map<string, string>
       mutable State: RoomState }
 
 type Message =
-    | NewPlayerConnected of string
+    | NewPlayerConnected of playerId: string * name: string
     | RoomStateChanged of RoomState

@@ -6,20 +6,33 @@ open Sutil.CoreElements
 
 let view enteredRoom (gameServer: GameServer) =
     let roomCode = Store.make ""
+    let name = Store.make ""
 
-    let onSubmit _ =
-        roomCode.Value
+    let onSubmitJoin _ =
+        (roomCode.Value, name.Value)
         |> gameServer.JoinRoom
         |> Promise.iter (function
             | Some room -> enteredRoom room
             | None -> ()
         )
 
+    let onCreate _ =
+        name.Value
+        |> gameServer.CreateRoom
+        |> Promise.iter enteredRoom
+
     Html.form [
         disposeOnUnmount [ roomCode ]
-        on "submit" onSubmit [ PreventDefault ]
+        on "submit" onSubmitJoin [ PreventDefault ]
 
         Html.h1 "LOOKING FOR A ROOM"
+
+        Html.input [
+            Attr.typeText
+            Attr.placeholder "NAME"
+            Bind.attr("value", name)
+        ]
+
         Html.section [
             Attr.className "roomSelector"
             Html.article [
@@ -40,12 +53,7 @@ let view enteredRoom (gameServer: GameServer) =
             Html.button [
                 Attr.className "CreateRoom"
                 text "CREATE"
-                onClick
-                    (fun _ ->
-                        gameServer.CreateRoom()
-                        |> Promise.iter enteredRoom
-                    )
-                    []
+                onClick onCreate []
             ]
         ]
     ]

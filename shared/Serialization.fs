@@ -14,11 +14,6 @@ module private Codec =
 module private Extra =
     let inline withCodec codec extra = extra |> Extra.withCustom codec.Encoder codec.Decoder
 
-let inline private hashSetCodec valueCodec =
-    valueCodec
-    |> Codec.seq
-    |> Codec.map HashSet (fun h -> h)
-
 let inline private stackCodec valueCodec =
     valueCodec
     |> Codec.seq
@@ -56,7 +51,6 @@ let plateauCodec =
 
 let extra =
     Extra.empty
-    |> Extra.withCodec (hashSetCodec Codec.string)
     |> Extra.withCodec plateauCodec
 
 type Message with

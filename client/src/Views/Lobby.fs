@@ -33,7 +33,7 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
             Html.text "You are "
             Html.div [
                 Attr.className "idCard"
-                Html.text playerId
+                Html.text (room.Players.Value |> Map.find playerId)
             ]
         ]
 
@@ -41,17 +41,16 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
             Attr.className "roomDisplay"
 
             // Players
-            Bind.each(room.Players, (fun player ->
-                if player = playerId then
-                    Html.div [
-                        Attr.className "myPlayerCard"
-                        Html.text player
-                    ]
-                else
-                    Html.div [
-                        Attr.className "playerCard"
-                        Html.text player
-                    ]
+            Bind.each(room.Players |> Store.map Map.toList, (fun (player, name) ->
+                Html.div [
+                    Attr.className (
+                        if player = playerId then
+                            "myPlayerCard"
+                        else
+                            "playerCard"
+                    )
+                    Html.text name
+                ]
             ))
             |> List.singleton
             |> Html.main
