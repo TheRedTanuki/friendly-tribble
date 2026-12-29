@@ -6,6 +6,11 @@ open System.Collections.Generic
 type CardToFill =
     { Parts: string option array }
 
+    member this.HoleCount =
+        this.Parts
+        |> Array.filter Option.isNone
+        |> Array.length
+
 type AnswerCard =
     { Text: string }
 

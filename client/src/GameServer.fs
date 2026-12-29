@@ -112,3 +112,6 @@ and GameServer(playerId: string) =
 
     member this.SelectAnswer(cards: AnswerCard array) : JS.Promise<bool> =
         connection.invokeWithArgs "SelectAnswer" cards |> unbox
+
+    member this.ElectBestAnswer(playerId: string) : JS.Promise<bool> =
+        connection.invokeWithArgs "ElectBestAnswer" playerId |> unbox

@@ -28,7 +28,7 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
             ]
         ]
         // Player ID
-        Html.div[
+        Html.div [
             Attr.className "you"
             Html.text "You are "
             Html.div [
@@ -39,23 +39,23 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
 
         Html.section [
             Attr.className "roomDisplay"
+
             // Players
-            Bind.el(
-                room.Players,
-                (Seq.map (fun player ->
-                    if player = playerId then
-                        Html.div [
-                            Attr.className "myPlayerCard"
-                            Html.text player
-                        ]
-                    else
-                        Html.div [
-                            Attr.className "playerCard"
-                            Html.text player
-                        ]
-                    )
-                >> Html.main)
-            )
+            Bind.each(room.Players, (fun player ->
+                if player = playerId then
+                    Html.div [
+                        Attr.className "myPlayerCard"
+                        Html.text player
+                    ]
+                else
+                    Html.div [
+                        Attr.className "playerCard"
+                        Html.text player
+                    ]
+            ))
+            |> List.singleton
+            |> Html.main
+
             // Start game
             if room.IsManager then
                 Html.hr []

@@ -3,9 +3,9 @@ namespace Server.Hubs
 open System
 open System.Collections.Generic
 open System.Threading.Tasks
-open FsToolkit.ErrorHandling
 open Microsoft.AspNetCore.SignalR
 open Shared
+open FsToolkit.ErrorHandling
 open Thoth.Json.System.Text.Json
 
 module private Message =
@@ -167,6 +167,10 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                 | RoomState.ChoosingAnswers plateau -> Some plateau
                 | _ -> None
 
+            // Ensure the answer contains enough cards
+            if cards.Length <> plateau.CardToFill.HoleCount then
+                do! None
+
             let newPlateau = // Allow the user to change answer
                 { plateau with
                     Answers = plateau.Answers |> Map.add playerId cards }
@@ -183,3 +187,59 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                 |> this.SendMessage room.Manager
         }
         |> Option.isSome
+
+    member this.ElectBestAnswer(answerPlayerId: string) =
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        option {
+            let! room =
+                roomStore.Values
+                |> Seq.tryFind _.Players.Contains(playerId)
+
+            let! plateau =
+                match room.State with
+                | RoomState.ReadingAnswers plateau -> Some plateau
+                | _ -> None
+
+            // Ensure player is the question master
+            if plateau.QuestionMaster <> playerId then do! None
+
+            let newPoints =
+                plateau.Points |> Map.change answerPlayerId (function
+                    | None -> None
+                    | Some p -> Some (p+1)
+                )
+
+            let newCards =
+                plateau.Cards |> Map.map (fun player cards ->
+                    let playedCards =
+                        plateau.Answers
+                        |> Map.tryFind player
+                        |> Option.defaultValue Array.empty
+
+                    let newCards =
+                        [ for _ = 1 to playedCards.Length do
+                            plateau.AnswerCardsStack.Pop() ]
+
+                    cards
+                    |> List.filter (fun card -> // Remove used cards
+                        playedCards
+                        |> Array.contains card
+                        |> not
+                    )
+                    |> List.append newCards
+                )
+
+            let newPlateau =
+                { plateau with
+                    QuestionMaster = answerPlayerId
+                    CardToFill = plateau.CardsToFillStack.Pop()
+                    Answers = Map.empty
+                    Points = newPoints
+                    Cards = newCards }
+
+            room.State <- RoomState.ChoosingAnswers newPlateau
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
+        }

@@ -29,21 +29,51 @@ let fullAnswer (cardToFill: CardToFill) (selectedCards: AnswerCard option array)
     |> List.rev
     |> Html.p
 
-let view
-    playerId
-    (plateau: Plateau)
-    (room: Room)
-    (gameServer: GameServer)
-    =
-    let holeCount =
-        plateau.CardToFill.Parts
-        |> Array.filter Option.isNone
-        |> Array.length
+
+let questionMasterView plateau (room: Room) =
+    fragment [
+        Html.h1 "You are the question master!"
+
+        // Display the card to fill
+        Html.divc "card-to-fill" [
+            plateau.CardToFill.Parts
+            |> Array.map (function
+                | Some t -> text t
+                | None -> text "_____"
+            )
+            |> Html.p
+        ]
+
+        // Display the player states
+        room.Players.Value |> List.map (fun player ->
+            if player = plateau.QuestionMaster then Html.none else
+
+            Html.div [
+                Attr.className "playerReadyCard"
+                Html.div [
+                    Attr.className "playerCard"
+                    text player
+                ]
+                if plateau.Answers |> Map.containsKey player then
+                    text "Chose"
+                else
+                    text "Not ready"
+            ]
+        )
+        |> Html.main
+        |> List.singleton
+        |> Html.section
+    ]
+
+let notQuestionMasterView playerId plateau (gameServer: GameServer) =
+    let holeCount = plateau.CardToFill.HoleCount
+    let answered = Store.make false
 
     // Card selection management
     let selectedCards = Store.make (Array.create holeCount None)
     let mutable i = 0
     let selectCard card _ =
+        if Store.get answered then () else
         let idx =
             selectedCards.Value
             |> Array.tryFindIndex Option.isNone
@@ -57,82 +87,68 @@ let view
 
         Store.modify Array.copy selectedCards // Copy array otherwise it does not update
 
+    // Validate answer
     let validateAnswer _ =
-        let rec getAnswers i acc =
+        let rec getAnswer i acc =
             match Array.tryItem i selectedCards.Value with
             | None -> acc |> List.rev |> List.toArray |> Some
             | Some None -> None
-            | Some (Some answer) -> getAnswers (i+1) (answer::acc)
+            | Some (Some answer) -> getAnswer (i+1) (answer::acc)
 
-        match getAnswers 0 [] with
-        | None -> Promise.lift false // Not all holes have been filled
-        | Some answers -> gameServer.SelectAnswer answers
-        |> ignore
+        match getAnswer 0 [] with
+        | None -> Store.set answered false // Not all holes have been filled
+        | Some answers ->
+            gameServer.SelectAnswer answers
+            |> Promise.map (Store.set answered)
+            |> Promise.start
+
+    let validateAnswerVisible =
+        (selectedCards, answered)
+        ||> Store.map2 (fun selectedCards answered ->
+            not answered
+            &&
+            selectedCards // All holes filled
+            |> Array.contains None
+            |> not
+        )
 
     fragment [
-        disposeOnUnmount [ selectedCards ]
+        disposeOnUnmount [ selectedCards; answered ]
+        Html.h1 "Fill the blanks!"
 
-        if playerId = plateau.QuestionMaster then
-            Html.h1 "You are the question master!"
+        Bind.el (selectedCards, fullAnswer plateau.CardToFill)
+        |> List.singleton
+        |> Html.divc "card-to-fill"
 
-            // Display the card to fill
-            Html.divc "card-to-fill" [
-                plateau.CardToFill.Parts
-                |> Array.map (function
-                    | Some t -> text t
-                    | None -> text "_____"
-                )
-                |> Html.p
-            ]
-
-            // Display the player states
-            Html.section [
-                room.Players.Value
-                |> List.map (fun player ->
-                    Html.div [
-                        Attr.className "playerReadyCard"
-                        Html.div [
-                            Attr.className "playerCard"
-                            text player
-                        ]
-                        if plateau.Answers |> Map.containsKey player then
-                            text "Chose"
-                        else
-                            text "Not ready"
-                    ]
-                )
-                |> Html.main
-            ]
-        else
-            Html.h1 "Fill the blanks!"
-
-            Bind.el (selectedCards, fullAnswer plateau.CardToFill)
-            |> List.singleton
-            |> Html.divc "card-to-fill"
-
-            Html.section [
-                plateau.Cards[playerId]
-                |> List.map (fun card ->
-                    Html.button [
-                        Attr.className "card"
-                        text card.Text
-                        onClick (selectCard card) [ PreventDefault ]
-                    ]
-                    |> Html.listItem)
-                |> Html.main
-
-                Html.div [
-                    Html.hr []
-                    Html.button [
-                        text "Validate answer"
-                        onClick validateAnswer []
-                    ]
+        Html.section [
+            plateau.Cards[playerId]
+            |> List.map (fun card ->
+                Html.button [
+                    Attr.className "card"
+                    text card.Text
+                    onClick (selectCard card) [ PreventDefault ]
                 ]
-                |> Bind.visibility
-                    (selectedCards |> Store.map (fun selectedCards ->
-                        selectedCards
-                        |> Array.contains None
-                        |> not
-                    ))
+                |> Html.listItem)
+            |> Html.main
+
+            Html.div [
+                Html.hr []
+                Html.button [
+                    text "Validate answer"
+                    onClick validateAnswer []
+                ]
             ]
+            |> Bind.visibility validateAnswerVisible
+        ]
     ]
+
+let view
+    playerId
+    (plateau: Plateau)
+    (room: Room)
+    (gameServer: GameServer)
+    =
+    if playerId = plateau.QuestionMaster then
+        questionMasterView plateau room
+    else
+        notQuestionMasterView playerId plateau gameServer
