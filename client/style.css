@@ -8,11 +8,13 @@
   --text-white: #FDFFFC;
   --accent: #F1D302;
   --danger: #C1292E;
+  --valid: #01a82b;
 }
 
 body {
     text-align: center;
     font-family: Arial, Helvetica, sans-serif;
+    margin-top: 40px;
 }
 body > div {
     display: flex;
@@ -118,6 +120,10 @@ button {
     font-size: 30px;
 }
 
+.start {
+    white-space: nowrap;
+}
+
 main {
     display: flex;
     flex-direction: column;
@@ -141,6 +147,7 @@ main {
 }
 
 .playerCard {
+    text-align: center;
     white-space: nowrap;
     background-color: var(--brand-dark);
     padding: 3px 18px;
@@ -149,11 +156,19 @@ main {
 }
 
 .myPlayerCard {
+    text-align: center;
     white-space: nowrap;
     background-color: var(--brand-light);
     padding: 3px 18px;
     border-radius:999px;
     color: var(--text-white);
+}
+
+.playersReadyContainer {
+    border-radius:19px;
+    background-color: var(--surface);
+    margin: 10px;
+    padding: 10px;
 }
 
 .playerReadyCard {
@@ -223,4 +238,41 @@ main {
     padding: 8px 18px;
     font-size: large;
     font-weight: 700;
+}
+
+.points {
+    color: var(--text-white);
+    padding: 8px 18px;
+    background-color: var(--brand-light);
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.answerDisplay {
+    border-radius:19px;
+    background-color: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min-content;
+    margin: 10px;
+    padding: 10px;
+}
+
+.answerToChoose {
+    white-space: nowrap;
+}
+
+.chose {
+    background-color: var(--valid);
+    color: var(--text-white);
+    padding: 3px 18px;
+    border-radius: 999px;
+}
+
+.notReady {
+    background-color: var(--danger);
+    color: var(--text-white);
+    padding: 3px 18px;
+    border-radius: 999px;
 }

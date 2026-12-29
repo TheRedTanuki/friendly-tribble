@@ -20,6 +20,7 @@ let view playerId gameServer (room: Room) =
         // Points
         Bind.el(points, fun points ->
             Html.div [
+                Attr.className "points"
                 Attr.style [
                     Css.positionAbsolute
                     Css.top 10

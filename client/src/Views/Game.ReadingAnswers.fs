@@ -40,13 +40,10 @@ let view
         plateau.Answers
         |> Map.toSeq
         |> Seq.map (fun (player, answer) ->
-            Html.a [
+            Html.button [
+                Attr.className "answerToChoose"
                 answerView plateau.CardToFill answer
-
-                Attr.href "#"
                 onClick (answerClicked player) [PreventDefault]
             ]
-            |> Html.listItem
-        )
-        |> Html.unorderedList
+        ) |> Html.divc "answerDisplay"
     ]
