@@ -3,14 +3,43 @@ module Views.Room
 open Shared
 open Hubs
 open Sutil
+open Sutil.CoreElements
 
 let view playerId gameServer (room: Room) =
-    Bind.el(room.State, function
-        | RoomState.BeforeGame -> Lobby.view playerId room gameServer
+    let points =
+        room.State |> Store.mapDistinct (function
+            | RoomState.BeforeGame -> -67
+            | RoomState.ChoosingAnswers plateau
+            | RoomState.ReadingAnswers plateau ->
+                plateau.Points
+                |> Map.tryFind playerId
+                |> Option.defaultValue -67
+        )
 
-        | RoomState.ChoosingAnswers plateau ->
-            Game.ChoosingAnswers.view playerId plateau room gameServer
+    fragment [
+        // Points
+        Bind.el(points, fun points ->
+            Html.div [
+                Attr.style [
+                    Css.positionAbsolute
+                    Css.top 10
+                    Css.left 10
+                ]
 
-        | RoomState.ReadingAnswers plateau ->
-            Game.ReadingAnswers.view playerId plateau gameServer
-    )
+                points
+                |> sprintf "You have %i points"
+                |> text
+            ]
+        )
+
+        // Main view
+        Bind.el(room.State, function
+            | RoomState.BeforeGame -> Lobby.view playerId room gameServer
+
+            | RoomState.ChoosingAnswers plateau ->
+                Game.ChoosingAnswers.view playerId plateau room gameServer
+
+            | RoomState.ReadingAnswers plateau ->
+                Game.ReadingAnswers.view playerId plateau gameServer
+        )
+    ]

@@ -42,6 +42,7 @@ let htmlFullAnswer selectedSlot (cardToFill: CardToFill) (selectedCards: AnswerC
     |> List.rev
     |> Html.divc "answer"
 
+
 let questionMasterView plateau (room: Room) =
     fragment [
         Html.h1 "You are the question master!"
@@ -89,24 +90,23 @@ let notQuestionMasterView playerId plateau (gameServer: GameServer) =
 
     let selectCard card _ =
         if Store.get answered then () else
-        if holeCount > 0 then
-            let idx = selectedSlot.Value
+        if holeCount <= 0 then () else
 
-            selectedCards
-            |> Store.modify (fun cards ->
-                let updated = Array.copy cards
-                updated[idx] <- Some card
-                updated
-            )
+        let idx = selectedSlot.Value
 
-            // Searches next available slot
-            let nextEmpty =
-                selectedCards.Value
-                |> Array.tryFindIndex Option.isNone
-                |> Option.defaultValue ((idx + 1) % holeCount)
+        selectedCards |> Store.modify (fun cards ->
+            let updated = Array.copy cards // Copy array otherwise it does not update
+            updated[idx] <- Some card
+            updated
+        )
 
-            selectedSlot
-            |> Store.modify (fun _ -> nextEmpty)
+        // Searches next available slot
+        let nextEmpty =
+            selectedCards.Value
+            |> Array.tryFindIndex Option.isNone
+            |> Option.defaultValue ((idx + 1) % holeCount)
+
+        nextEmpty |> Store.set selectedSlot
 
     // Validate answer
     let validateAnswer _ =
@@ -137,28 +137,31 @@ let notQuestionMasterView playerId plateau (gameServer: GameServer) =
         disposeOnUnmount [ selectedCards; selectedSlot; answered ]
         Html.h1 "Fill the blanks!"
 
-        Bind.el (selectedCards,htmlFullAnswer selectedSlot plateau.CardToFill)
+        Bind.el (selectedCards, htmlFullAnswer selectedSlot plateau.CardToFill)
 
         Html.div [
             Attr.className "handContainer"
-            plateau.Cards[playerId]
-            |> List.map (fun card ->
-                Html.button [
-                    Attr.className "card"
-                    text card.Text
-                    onClick (selectCard card) [ PreventDefault ]
-                ])
-            |> Html.divc "hand"
-        ]
-
-        Html.div [
-            Html.hr []
-            Html.button [
-                text "Validate answer"
-                onClick validateAnswer []
+            Html.div [
+                Attr.className "hand"
+                yield! plateau.Cards[playerId] |> List.map (fun card ->
+                    Html.button [
+                        Attr.className "card"
+                        text card.Text
+                        onClick (selectCard card) []
+                    ]
+                )
             ]
         ]
-        |> Bind.visibility validateAnswerVisible
+        Html.section [
+            Html.div [
+                Html.hr []
+                Html.button [
+                    text "Validate answer"
+                    onClick validateAnswer []
+                ]
+            ]
+            |> Bind.visibility validateAnswerVisible
+        ]
     ]
 
 let view
