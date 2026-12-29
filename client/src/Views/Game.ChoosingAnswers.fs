@@ -81,8 +81,6 @@ let questionMasterView plateau (room: Room) =
                     ]
             ]
         )
-        |> Html.main
-        |> List.singleton
         |> Html.divc "playersReadyContainer"
     ]
 

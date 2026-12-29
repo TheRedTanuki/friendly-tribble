@@ -164,21 +164,6 @@ main {
     color: var(--text-white);
 }
 
-.playersReadyContainer {
-    border-radius:19px;
-    background-color: var(--surface);
-    margin: 10px;
-    padding: 10px;
-}
-
-.playerReadyCard {
-    font-size: smaller;
-    display: inline-flex;
-    flex-direction: row;
-    gap: 5px;
-    align-items: center;
-}
-
 .handContainer {
     width: 100%;
     min-width: 0;
@@ -263,16 +248,40 @@ main {
     white-space: nowrap;
 }
 
-.chose {
-    background-color: var(--valid);
-    color: var(--text-white);
+.playersReadyContainer {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    gap: 8px 5px;
+    width: fit-content;
+    border-radius: 19px;
+    background-color: var(--surface);
+    margin: 10px;
+    padding: 10px;
+}
+
+.playerReadyCard {
+    display: contents;
+    font-size: smaller;
+}
+
+.chose,
+.notReady {
+    box-sizing: border-box;
     padding: 3px 18px;
     border-radius: 999px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.chose,
+.notReady {
+    color: var(--text-white);
+}
+
+.chose {
+    background-color: var(--valid);
 }
 
 .notReady {
     background-color: var(--danger);
-    color: var(--text-white);
-    padding: 3px 18px;
-    border-radius: 999px;
 }
