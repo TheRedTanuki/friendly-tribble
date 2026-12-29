@@ -9,8 +9,12 @@
     <ProjectReference Include="..\shared\Shared.fsproj" />
     <Compile Include="src\SignalR.fs" />
     <Compile Include="src\GameServer.fs" />
+    <Compile Include="src\Types.fs" />
     <Compile Include="src\Views\JoinRoom.fs" />
     <Compile Include="src\Views\Lobby.fs" />
+    <Compile Include="src\Views\Game.ChoosingAnswers.fs" />
+    <Compile Include="src\Views\Game.ReadingAnswers.fs" />
+    <Compile Include="src\Views\Room.fs" />
     <Compile Include="src\Program.fs" />
   </ItemGroup>
 
@@ -20,7 +24,7 @@
     <PackageReference Include="Fable.Promise" Version="3.3.0" />
     <PackageReference Include="FsToolkit.ErrorHandling" Version="5.2.0" />
     <PackageReference Include="Sutil" Version="2.0.16" />
-    <PackageReference Include="Thoth.Json" Version="10.5.2" />
+    <PackageReference Include="Thoth.Json.JavaScript" Version="0.6.0" />
   </ItemGroup>
 
 </Project>

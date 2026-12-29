@@ -16,7 +16,6 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
 
     let startGame _ =
         gameServer.StartGame()
-        |> Promise.map (printfn "Started game: %b")
         |> Promise.start
 
     fragment [

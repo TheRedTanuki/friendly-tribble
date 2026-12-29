@@ -5,14 +5,14 @@ open System.Collections.Generic
 open System.Threading.Tasks
 open FsToolkit.ErrorHandling
 open Microsoft.AspNetCore.SignalR
-open Thoth.Json.Net
+open Shared
+open Thoth.Json.System.Text.Json
 
-module Message =
-    let private encoder = Encode.Auto.generateEncoderCached ()
-    let encode msg =
-        msg
-        |> encoder
-        |> Encode.toString 4
+module private Message =
+    let encode = Message.encoder >> Encode.toString 4
+
+module private Room =
+    let encode = Room.encoder >> Encode.toString 4
 
 module Code =
     let private characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray()
@@ -85,43 +85,26 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         roomStore.Add(code, room)
         code
 
-    member this.JoinRoom(code: string) =
+    member this.JoinRoom(code: string) : string option =
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
-        match roomStore.TryGetValue code with
-        | false, _ -> false
-        | true, room when not room.State.IsBeforeGame -> false
-        | true, room ->
-            // Add player to the room
-            if not <| room.Players.Add playerId then
-                false
-            else
-
-            // Notify room
+        roomStore.TryGetValue code
+        |> Option.ofPair
+        |> Option.filter _.State.IsBeforeGame
+        |> Option.filter _.Players.Add(playerId) // Add player to the room
+        |> Option.teeSome (fun room -> // Notify room
             playerId
             |> Message.NewPlayerConnected
             |> this.NotifyRoom room.Code
+        )
+        |> Option.map Room.encode
 
-            true
-
-    member this.RejoinRoom() =
+    member this.RejoinRoom() : string option =
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.Values
         |> Seq.tryFind _.Players.Contains(playerId)
-        |> Option.map _.Code
-
-    member this.GetPlayers(code: string) =
-        match roomStore.TryGetValue code with
-        | false, _ -> None
-        | true, room -> room.Players |> Seq.toArray |> Some
-
-    member this.IsManager(code: string) =
-        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
-
-        match roomStore.TryGetValue code with
-        | false, _ -> false
-        | true, room -> room.Manager = playerId
+        |> Option.map Room.encode
 
     member this.StartGame() =
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
@@ -131,11 +114,13 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             if not room.State.IsBeforeGame then false else
 
             let answerCards =
-                Seq.init 100 (fun i -> { Text = $"{i} answer" })
+                Seq.init 100 (fun i -> { Text = string i })
+                |> Seq.randomShuffle
                 |> Stack
 
             let cardsToFill =
-                Seq.init 100 (fun i -> { Parts = [| None; Some $"{i} answer" |] })
+                Seq.init 100 (fun _ -> { Parts = [| Some "I prefer "; None; Some " over "; None |] })
+                |> Seq.randomShuffle
                 |> Stack
 
             let pickCards count =
@@ -156,9 +141,49 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                     room.Players
                     |> Seq.map (fun p -> KeyValuePair(p, pickCards 11))
                     |> Dictionary
+                  QuestionMaster = playerId
                   AnswerCardsStack = answerCards
                   CardsToFillStack = cardsToFill }
 
-            room.State <- RoomState.ChoosingAnswers (plateau, cardsToFill.Pop())
+            room.State <- RoomState.ChoosingAnswers (plateau, cardsToFill.Pop(), Dictionary())
+
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
             true
         )
+
+    member this.SelectAnswer(cards: AnswerCard array) =
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        option {
+            let! room =
+                roomStore.Values
+                |> Seq.tryFind _.Players.Contains(playerId)
+
+            let! plateau, cardToFill, chosenCards =
+                match room.State with
+                | RoomState.ChoosingAnswers (plateau, cardToFill, chosenCards) ->
+                    Some (plateau, cardToFill, chosenCards)
+                | _ -> None
+
+            chosenCards.Remove playerId |> ignore // Allow the user to change answer
+            chosenCards.Add(playerId, cards)
+
+            if chosenCards.Count = room.Players.Count - 1 then // If everyone answered
+                let newState =
+                    (plateau, cardToFill, chosenCards)
+                    |> RoomState.ReadingAnswers
+
+                room.State <- newState
+
+                newState
+                |> Message.RoomStateChanged
+                |> this.NotifyRoom room.Code
+            else
+                (plateau, cardToFill, chosenCards)
+                |> RoomState.ChoosingAnswers
+                |> Message.RoomStateChanged
+                |> this.SendMessage room.Manager
+        }
+        |> Option.isSome

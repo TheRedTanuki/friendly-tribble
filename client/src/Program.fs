@@ -1,14 +1,10 @@
-﻿open System
+﻿open Types
+open System
 open Browser
 open Fable.Core
 open Sutil
 open Sutil.CoreElements
 open Hubs
-
-[<RequireQualifiedAccess>]
-type State =
-    | LookingForARoom
-    | InRoom of room: Room
 
 let getPlayerId () =
     let storage =
@@ -26,27 +22,26 @@ let getPlayerId () =
     storage.setItem("player-id", playerId)
     playerId
 
-let app playerId gameServer state =
+let app playerId (gameServer: GameServer) (state: State) =
     let state = Store.make state
 
     fragment [
-        Bind.el(
-            state,
-            function
+        Bind.el(state, function
             | State.LookingForARoom ->
                 Views.JoinRoom.view
                     (State.InRoom >> Store.set state)
                     gameServer
+
             | State.InRoom room ->
-                Views.Lobby.view playerId room gameServer
+                Views.Room.view playerId gameServer room
         )
     ]
 
 
 // Entry point
 promise {
-    let gameServer = GameServer()
     let playerId = getPlayerId ()
+    let gameServer = GameServer playerId
 
     let! succeed = gameServer.Register playerId
     if not succeed then
