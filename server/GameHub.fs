@@ -2,6 +2,7 @@ namespace Server.Hubs
 
 open System
 open System.Collections.Generic
+open System.Threading
 open System.Threading.Tasks
 open Microsoft.AspNetCore.SignalR
 open Shared
@@ -43,36 +44,45 @@ type PlayerStore =
             this.PlayerId.Remove connectionId |> ignore
             this.ConnectionId.Remove playerId |> ignore
 
-
 type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
     inherit Hub()
+
+    let lockObject = Lock()
+    let lock f =
+        lockObject.Enter()
+        let r = f ()
+        lockObject.Exit()
+        r
 
     member private this.SendMessage playerId message =
         playerId
         |> playerStore.ConnectionId.TryGetValue
         |> ValueOption.ofPair
-        |> ValueOption.iter (fun connId ->
+        |> ValueOption.map (fun connId ->
             this.Clients
                 .Client(connId)
                 .SendAsync("ReceiveMessage", Message.encode message)
             |> ignore
         )
+        |> ValueOption.defaultWith (fun () -> printfn "Failed to find player %A" playerId)
 
     member private this.NotifyRoom roomId (message: Message) =
         roomStore[roomId].Players
         |> Seq.iter (fun playerId -> this.SendMessage playerId message)
 
-    override this.OnDisconnectedAsync _ =
+    override this.OnDisconnectedAsync _ = lock (fun () ->
         playerStore.RemoveUser(this.Context.ConnectionId)
         Task.CompletedTask
+    )
 
-    member this.Register(playerId: string) =
+    member this.Register(playerId: string) = lock (fun () ->
         playerStore.AddPlayer(
             this.Context.ConnectionId,
             playerId
         )
+    )
 
-    member this.CreateRoom() =
+    member this.CreateRoom() = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
         let code = Code.create ()
         let room =
@@ -84,8 +94,9 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         room.Players.Add playerId |> ignore
         roomStore.Add(code, room)
         code
+    )
 
-    member this.JoinRoom(code: string) : string option =
+    member this.JoinRoom(code: string) : string option = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.TryGetValue code
@@ -98,15 +109,17 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             |> this.NotifyRoom room.Code
         )
         |> Option.map Room.encode
+    )
 
-    member this.RejoinRoom() : string option =
+    member this.RejoinRoom() : string option = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.Values
         |> Seq.tryFind _.Players.Contains(playerId)
         |> Option.map Room.encode
+    )
 
-    member this.StartGame() =
+    member this.StartGame() = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         roomStore.Values |> Seq.exists (fun room ->
@@ -153,8 +166,9 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             |> this.NotifyRoom room.Code
             true
         )
+    )
 
-    member this.SelectAnswer(cards: AnswerCard array) =
+    member this.SelectAnswer(cards: AnswerCard array) = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         option {
@@ -184,11 +198,12 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                 room.State <- RoomState.ChoosingAnswers newPlateau
                 room.State
                 |> Message.RoomStateChanged
-                |> this.SendMessage room.Manager
+                |> this.SendMessage plateau.QuestionMaster
         }
         |> Option.isSome
+    )
 
-    member this.ElectBestAnswer(answerPlayerId: string) =
+    member this.ElectBestAnswer(answerPlayerId: string) = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
         option {
@@ -243,3 +258,4 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             |> Message.RoomStateChanged
             |> this.NotifyRoom room.Code
         }
+    )
