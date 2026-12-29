@@ -21,23 +21,24 @@ let view enteredRoom (gameServer: GameServer) =
 
         Html.h1 "LOOKING FOR A ROOM"
         Html.section [
-            Html.main [
-                Html.article [
-                    Html.input [
-                        Attr.typeText
-                        Attr.placeholder "ROOM CODE"
-                        Bind.attr("value", roomCode)
-                    ]
-                    Html.input [
-                        Attr.typeSubmit
-                        Attr.value "JOIN"
-                    ]
+            Attr.className "roomSelector"
+            Html.article [
+                Attr.className "joinRoom"
+                Html.input [
+                    Attr.typeText
+                    Attr.placeholder "ROOM CODE"
+                    Bind.attr("value", roomCode)
+                ]
+                Html.input [
+                    Attr.typeSubmit
+                    Attr.value "JOIN"
                 ]
             ]
 
             Html.hr []
 
             Html.button [
+                Attr.className "CreateRoom"
                 text "CREATE"
                 onClick
                     (fun _ ->

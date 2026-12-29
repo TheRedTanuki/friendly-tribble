@@ -28,17 +28,32 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
             ]
         ]
         // Player ID
-        Html.div $"You are {playerId}"
+        Html.div[
+            Attr.className "you"
+            Html.text "You are "
+            Html.div [
+                Attr.className "idCard"
+                Html.text playerId
+            ]
+        ]
 
         Html.section [
+            Attr.className "roomDisplay"
             // Players
             Bind.el(
                 room.Players,
                 (Seq.map (fun player ->
-                    Html.div [
-                        Attr.className "playerCard"
-                        Html.text player
-                    ])
+                    if player = playerId then
+                        Html.div [
+                            Attr.className "myPlayerCard"
+                            Html.text player
+                        ]
+                    else
+                        Html.div [
+                            Attr.className "playerCard"
+                            Html.text player
+                        ]
+                    )
                 >> Html.main)
             )
             // Start game
