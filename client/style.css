@@ -3,6 +3,7 @@
   --background-bot: #36368d;
   --brand-light: color-mix(in srgb, var(--background-top), white 25%);
   --brand-dark: color-mix(in srgb, var(--background-top), black 25%);
+  --brand-grey: color-mix(in srgb, var(--background-top), #afafaf 80%);
   --surface: #f7f8f8;
   --text-black: #020100;
   --text-white: #FDFFFC;
@@ -193,6 +194,14 @@ main {
     box-shadow: var(--text-black) -10px 0 20px -20px;
     width: 330px;
     height: 500px;
+}
+
+.notSelected {
+    background-color: var(--brand-light);
+}
+
+.selected {
+    background-color: var(--brand-grey);
 }
 
 /* Spacer to the right of the scroll */
