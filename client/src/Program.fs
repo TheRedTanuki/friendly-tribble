@@ -25,6 +25,12 @@ let getPlayerId () =
 let app playerId (gameServer: GameServer) (state: State) =
     let state = Store.make state
 
+    let quitRoom _ =
+        if window.confirm "Êtes-vous sûr de vouloir quitter ?" then
+            gameServer.QuitRoom() |> Promise.iter (fun () ->
+                State.LookingForARoom |> Store.set state
+            )
+
     fragment [
         Bind.el(state, function
             | State.LookingForARoom ->
@@ -33,7 +39,22 @@ let app playerId (gameServer: GameServer) (state: State) =
                     gameServer
 
             | State.InRoom room ->
-                Views.Room.view playerId gameServer room
+                fragment [
+                    Html.button [
+                        Attr.style [
+                            Css.positionAbsolute
+                            Css.top 10
+                            Css.right 10
+                            Css.backgroundColor "var(--danger)"
+                            "width", "revert"
+                        ]
+
+                        text "QUIT"
+                        onClick quitRoom []
+                    ]
+
+                    Views.Room.view playerId gameServer room
+                ]
         )
     ]
 

@@ -95,6 +95,8 @@ and GameServer(playerId: string) =
             |> Option.map (Room.fromServerRoom playerId this)
         )
 
+    member this.QuitRoom() : JS.Promise<unit> = connection.invoke "QuitRoom" |> unbox
+
     member this.RejoinRoom() : JS.Promise<Room option> =
         connection.invoke "RejoinRoom"
         |> unbox<JS.Promise<string option>>
@@ -111,3 +113,6 @@ and GameServer(playerId: string) =
 
     member this.ElectBestAnswer(playerId: string) : JS.Promise<bool> =
         connection.invokeWithArgs("ElectBestAnswer", playerId) |> unbox
+
+    member this.EnforceRoundEnd() : JS.Promise<unit> =
+        connection.invoke "EnforceRoundEnd" |> unbox

@@ -43,7 +43,7 @@ let view
             Html.button [
                 Attr.className "answerToChoose"
                 answerView plateau.CardToFill answer
-                onClick (answerClicked player) [PreventDefault]
+                onClick (answerClicked player) []
             ]
         ) |> Html.divc "answerDisplay"
     ]
