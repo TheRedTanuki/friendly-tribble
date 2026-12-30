@@ -35,7 +35,7 @@ let view playerId gameServer (room: Room) =
                     |> text
                 ]
         )
-
+        
         // Main view
         Bind.el(room.State, function
             | RoomState.BeforeGame -> Lobby.view playerId room gameServer
@@ -46,4 +46,6 @@ let view playerId gameServer (room: Room) =
             | RoomState.ReadingAnswers plateau ->
                 Game.ReadingAnswers.view playerId plateau gameServer
         )
+
+        SoundBox.view
     ]

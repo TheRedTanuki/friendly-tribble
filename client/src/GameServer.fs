@@ -54,7 +54,7 @@ type Room(
 and GameServer(playerId: string) =
     let connection =
         HubConnectionBuilder()
-            .withUrl("http://127.0.0.1:5000/hub")
+            .withUrl("http://10.165.179.198:5000/hub")
             .build()
 
     let messageReceivedEvent = Event<Message>()
