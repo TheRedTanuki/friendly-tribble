@@ -34,7 +34,7 @@ let htmlFullAnswer selectedSlot (cardToFill: CardToFill) (selectedCards: AnswerC
                             "answerButton"
                     )
                     text buttonText
-                    onClick (selectSlot answerIdx) [ PreventDefault ]
+                    onClick (selectSlot answerIdx) []
                 ]
             ) :: html
     ) (0, [])
@@ -43,7 +43,11 @@ let htmlFullAnswer selectedSlot (cardToFill: CardToFill) (selectedCards: AnswerC
     |> Html.divc "answer"
 
 
-let questionMasterView plateau (room: Room) =
+let questionMasterView plateau (room: Room) (gameServer: GameServer) =
+    let enforceRoundEnd _ =
+        gameServer.EnforceRoundEnd()
+        |> Promise.start
+
     fragment [
         Html.h1 "You are the question master!"
 
@@ -82,6 +86,18 @@ let questionMasterView plateau (room: Room) =
             ]
         )
         |> Html.divc "playersReadyContainer"
+
+        // Force round to finish
+        if plateau.Answers.Count >= 1 then
+            Html.button [
+                text "Forcer la fin du tour"
+                onClick enforceRoundEnd []
+
+                Attr.style [
+                    Css.backgroundColor "var(--danger)"
+                    "width", "revert"
+                ]
+            ]
     ]
 
 let notQuestionMasterView playerId plateau (gameServer: GameServer) =
@@ -175,6 +191,6 @@ let view
     (gameServer: GameServer)
     =
     if playerId = plateau.QuestionMaster then
-        questionMasterView plateau room
+        questionMasterView plateau room gameServer
     else
         notQuestionMasterView playerId plateau gameServer
