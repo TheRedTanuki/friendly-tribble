@@ -47,12 +47,13 @@ type PlayerStore =
 type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
     inherit Hub()
 
-    let lockObject = Lock()
-    let lock f =
+    static let lockObject = Lock()
+    static let lock f =
         lockObject.Enter()
-        let r = f ()
-        lockObject.Exit()
-        r
+        try
+            f ()
+        finally
+            lockObject.Exit()
 
     member private this.SendMessage playerId message =
         playerId
