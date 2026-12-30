@@ -122,6 +122,61 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
         |> Option.map Room.encode
     )
 
+    member this.QuitRoom() = lock (fun () ->
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        roomStore.Values
+        |> Seq.tryFind (_.Players >> Map.containsKey playerId)
+        |> Option.iter (fun room ->
+            if room.Players.Count = 1 then // If last player quits, remove the room
+                roomStore.Remove room.Code |> ignore
+            else
+
+            let editPlateau plateau =
+                { plateau with
+                    Points = plateau.Points |> Map.remove playerId
+                    Answers = plateau.Answers |> Map.remove playerId
+                    Cards = plateau.Cards |> Map.remove playerId }
+
+            room.Players <- room.Players |> Map.remove playerId
+            room.State <-
+                match room.State with
+                | RoomState.BeforeGame -> RoomState.BeforeGame
+                | RoomState.ChoosingAnswers plateau ->
+                    let newPlateau = editPlateau plateau
+                    let newPlateau =
+                        if plateau.QuestionMaster = playerId then
+                            let newMaster = room.Players.Keys |> Seq.randomChoice
+
+                            { newPlateau with
+                                QuestionMaster = newMaster
+                                Answers = newPlateau.Answers |> Map.remove newMaster }
+                        else
+                            newPlateau
+
+                    newPlateau |> RoomState.ChoosingAnswers
+                | RoomState.ReadingAnswers plateau ->
+                    let newPlateau = editPlateau plateau
+                    let newPlateau =
+                        if plateau.QuestionMaster = playerId then
+                            let newMaster = room.Players.Keys |> Seq.randomChoice
+
+                            { newPlateau with
+                                QuestionMaster = newMaster
+                                CardToFill = newPlateau.CardsToFillStack.Pop()
+                                Answers = Map.empty }
+                        else
+                            newPlateau
+
+                    newPlateau |> RoomState.ReadingAnswers
+
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
+        )
+    )
+
+
     member this.StartGame() = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
 
@@ -255,4 +310,27 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             |> Message.RoomStateChanged
             |> this.NotifyRoom room.Code
         }
+    )
+
+    member this.EnforceRoundEnd() = lock (fun () ->
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        option {
+            let! room =
+                roomStore.Values
+                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
+
+            let! plateau =
+                match room.State with
+                | RoomState.ChoosingAnswers plateau -> Some plateau
+                | _ -> None
+
+            if playerId <> plateau.QuestionMaster then do! None
+
+            room.State <- RoomState.ReadingAnswers plateau
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
+        }
+        |> ignore
     )
