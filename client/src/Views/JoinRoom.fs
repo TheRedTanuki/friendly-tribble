@@ -30,7 +30,9 @@ let view enteredRoom (gameServer: GameServer) =
 
     let onSubmitJoin _ =
         if isNameValid () then
-            (roomCode.Value, name.Value)
+            let roomCode = roomCode.Value.Trim().ToUpperInvariant()
+
+            (roomCode, name.Value)
             |> gameServer.JoinRoom
             |> Promise.iter (function
                 | Some room -> enteredRoom room
