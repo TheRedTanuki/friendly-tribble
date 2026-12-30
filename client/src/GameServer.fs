@@ -57,7 +57,11 @@ type Room(
 and GameServer(playerId: string) =
     let connection =
         HubConnectionBuilder()
+            #if DEBUG
             .withUrl("http://localhost:5000/hub")
+            #else
+            .withUrl("https://albedo0-boire-sorbet.titaye.dev/hub")
+            #endif
             .build()
 
     let messageReceivedEvent = Event<Message>()
