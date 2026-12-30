@@ -14,6 +14,7 @@
     <Compile Include="src\Views\Lobby.fs" />
     <Compile Include="src\Views\Game.ChoosingAnswers.fs" />
     <Compile Include="src\Views\Game.ReadingAnswers.fs" />
+    <Compile Include="src\Views\SoundBox.fs" />
     <Compile Include="src\Views\Room.fs" />
     <Compile Include="src\Program.fs" />
   </ItemGroup>

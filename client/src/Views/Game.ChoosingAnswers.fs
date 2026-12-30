@@ -48,7 +48,7 @@ let questionMasterView plateau (room: Room) =
         Html.h1 "You are the question master!"
 
         // Display the card to fill
-        Html.divc "card-to-fill" [
+        Html.divc "answer" [
             plateau.CardToFill.Parts
             |> Array.map (function
                 | Some t -> text t
@@ -70,14 +70,18 @@ let questionMasterView plateau (room: Room) =
                     text name
                 ]
                 if plateau.Answers |> Map.containsKey player then
-                    text "Chose"
+                    Html.div [
+                        Attr.className "chose"
+                        text "Chose"
+                    ]
                 else
-                    text "Not ready"
+                    Html.div [
+                        Attr.className "notReady"
+                        text "Not ready"
+                    ]
             ]
         )
-        |> Html.main
-        |> List.singleton
-        |> Html.section
+        |> Html.divc "playersReadyContainer"
     ]
 
 let notQuestionMasterView playerId plateau (gameServer: GameServer) =

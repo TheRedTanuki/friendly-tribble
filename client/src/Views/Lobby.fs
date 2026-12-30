@@ -59,6 +59,7 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
             if room.IsManager then
                 Html.hr []
                 Html.button [
+                    Attr.className "start"
                     text "Start game"
                     onClick startGame []
                 ]
