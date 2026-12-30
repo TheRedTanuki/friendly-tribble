@@ -73,6 +73,10 @@ input {
     border: 0;
 }
 
+input.stressed {
+    border: solid 4px red;
+}
+
 input[type="submit"] {
     color: #FFFFFF;
     background: var(--background-top);

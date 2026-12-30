@@ -7,9 +7,9 @@ open Sutil.CoreElements
 
 let view =
     let menuOpen = Store.make false
-    
+
     let makeAudio path =
-        let audio = document.createElement "audio" :?> Browser.Types.HTMLAudioElement
+        let audio = document.createElement "audio" :?> HTMLAudioElement
         audio.src <- path
         audio
 
@@ -42,7 +42,7 @@ let view =
                                 ]
                                 onClick (fun _ ->
                                     pluhSound.currentTime <- 0.15
-                                    pluhSound.play() |> ignore
+                                    pluhSound.play()
                                 ) []
                             ]
                             Html.hr []
@@ -53,7 +53,7 @@ let view =
                                 ]
                                 onClick (fun _ ->
                                     metalPipeSound.currentTime <- 0.1
-                                    metalPipeSound.play() |> ignore
+                                    metalPipeSound.play()
                                 ) []
                             ]
                             Html.hr []
@@ -64,7 +64,7 @@ let view =
                                 ]
                                 onClick (fun _ ->
                                     rahSound.currentTime <- 0.55
-                                    rahSound.play() |> ignore
+                                    rahSound.play()
                                 ) []
                             ]
                         ]
