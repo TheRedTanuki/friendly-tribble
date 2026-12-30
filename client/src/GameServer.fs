@@ -95,6 +95,8 @@ and GameServer(playerId: string) =
             |> Option.map (Room.fromServerRoom playerId this)
         )
 
+    member this.QuitRoom() : JS.Promise<unit> = connection.invoke "QuitRoom" |> unbox
+
     member this.RejoinRoom() : JS.Promise<Room option> =
         connection.invoke "RejoinRoom"
         |> unbox<JS.Promise<string option>>
