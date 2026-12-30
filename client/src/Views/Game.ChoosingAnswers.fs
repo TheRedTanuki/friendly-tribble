@@ -92,7 +92,12 @@ let notQuestionMasterView playerId plateau (gameServer: GameServer) =
     let selectedCards = Store.make (Array.create holeCount None)
     let selectedSlot = Store.make 0
 
+    let isCardSelected card =
+        selectedCards.Value
+        |> Array.contains (Some card)
+
     let selectCard card _ =
+        if isCardSelected card then () else
         if Store.get answered then () else
         if holeCount <= 0 then () else
 
@@ -149,7 +154,14 @@ let notQuestionMasterView playerId plateau (gameServer: GameServer) =
                 Attr.className "hand"
                 yield! plateau.Cards[playerId] |> List.map (fun card ->
                     Html.button [
-                        Attr.className "card"
+                        Bind.className (
+                            selectedCards
+                            |> Store.map (fun _ ->
+                                if isCardSelected card then
+                                    "card selected"
+                                else
+                                    "card notSelected")
+                        )
                         text card.Text
                         onClick (selectCard card) []
                     ]

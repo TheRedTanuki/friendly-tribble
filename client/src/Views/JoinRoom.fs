@@ -8,21 +8,46 @@ let view enteredRoom (gameServer: GameServer) =
     let roomCode = Store.make ""
     let name = Store.make ""
 
+    // Stress / Make invalid field more visible
+    let stressName = Store.make false
+    let stressRoomCode = Store.make false
+
+    // Unstress when field value changed
+    roomCode
+    |> Store.iter (fun _ -> false |> Store.set stressRoomCode)
+    |> ignore
+    name
+    |> Store.iter (fun _ -> false |> Store.set stressName)
+    |> ignore
+
+    // Event handlers
+    let isNameValid () =
+        if name.Value.Length < 3 then
+            true |> Store.set stressName
+            false
+        else
+            true
+
     let onSubmitJoin _ =
-        (roomCode.Value, name.Value)
-        |> gameServer.JoinRoom
-        |> Promise.iter (function
-            | Some room -> enteredRoom room
-            | None -> ()
-        )
+        if isNameValid () then
+            let roomCode = roomCode.Value.Trim().ToUpperInvariant()
+
+            (roomCode, name.Value)
+            |> gameServer.JoinRoom
+            |> Promise.iter (function
+                | Some room -> enteredRoom room
+                | None -> true |> Store.set stressRoomCode
+            )
 
     let onCreate _ =
-        name.Value
-        |> gameServer.CreateRoom
-        |> Promise.iter enteredRoom
+        if isNameValid () then
+            name.Value
+            |> gameServer.CreateRoom
+            |> Promise.iter enteredRoom
 
+    // View
     Html.form [
-        disposeOnUnmount [ roomCode ]
+        disposeOnUnmount [ roomCode; name; stressRoomCode; stressName ]
         on "submit" onSubmitJoin [ PreventDefault ]
 
         Html.h1 "LOOKING FOR A ROOM"
@@ -31,6 +56,7 @@ let view enteredRoom (gameServer: GameServer) =
             Attr.typeText
             Attr.placeholder "NAME"
             Bind.attr("value", name)
+            Bind.toggleClass (stressName, "stressed")
         ]
 
         Html.section [
@@ -41,6 +67,7 @@ let view enteredRoom (gameServer: GameServer) =
                     Attr.typeText
                     Attr.placeholder "ROOM CODE"
                     Bind.attr("value", roomCode)
+                    Bind.toggleClass (stressRoomCode, "stressed")
                 ]
                 Html.input [
                     Attr.typeSubmit

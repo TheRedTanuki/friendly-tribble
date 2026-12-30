@@ -3,17 +3,20 @@
   --background-bot: #36368d;
   --brand-light: color-mix(in srgb, var(--background-top), white 25%);
   --brand-dark: color-mix(in srgb, var(--background-top), black 25%);
+  --brand-grey: color-mix(in srgb, var(--background-top), #afafaf 80%);
   --surface: #f7f8f8;
   --text-black: #020100;
   --text-white: #FDFFFC;
   --accent: #F1D302;
   --danger: #C1292E;
   --valid: #01a82b;
+  --valid: #01a82b;
 }
 
 body {
     text-align: center;
     font-family: Arial, Helvetica, sans-serif;
+    margin-top: 40px;
     margin-top: 40px;
 }
 body > div {
@@ -73,6 +76,10 @@ input {
     border: 0;
 }
 
+input.stressed {
+    border: solid 4px red;
+}
+
 input[type="submit"] {
     color: #FFFFFF;
     background: var(--background-top);
@@ -124,6 +131,10 @@ button {
     white-space: nowrap;
 }
 
+.start {
+    white-space: nowrap;
+}
+
 main {
     display: flex;
     flex-direction: column;
@@ -148,6 +159,7 @@ main {
 
 .playerCard {
     text-align: center;
+    text-align: center;
     white-space: nowrap;
     background-color: var(--brand-dark);
     padding: 3px 18px;
@@ -156,6 +168,7 @@ main {
 }
 
 .myPlayerCard {
+    text-align: center;
     text-align: center;
     white-space: nowrap;
     background-color: var(--brand-light);
@@ -189,6 +202,14 @@ main {
     box-shadow: var(--text-black) -10px 0 20px -20px;
     width: 330px;
     height: 500px;
+}
+
+.notSelected {
+    background-color: var(--brand-light);
+}
+
+.selected {
+    background-color: var(--brand-grey);
 }
 
 /* Spacer to the right of the scroll */
