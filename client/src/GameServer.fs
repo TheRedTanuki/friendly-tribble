@@ -25,21 +25,24 @@ type Room(
     =
     let players = Sutil.Store.make players
     let state = Sutil.Store.make state
+    let quitEvent = Event<unit>()
 
     do
         gameServer.MessageReceived.Add (function
-            | Message.NewPlayerConnected (playerId, name) ->
-                Sutil.Store.modify
-                    (Map.add playerId name)
-                    players
+            | Message.RoomPlayersChanged newPlayers ->
+                newPlayers |> Sutil.Store.set players
+
             | Message.RoomStateChanged newState ->
                 newState |> Sutil.Store.set state
+
+            | Message.Quit -> quitEvent.Trigger()
         )
 
     member this.Code = code
     member this.IsManager = isManager
     member this.Players = players
     member this.State = state
+    member this.JustQuit = quitEvent.Publish
 
     static member fromServerRoom playerId gameServer (room: Types.Room) =
         Room(
@@ -96,6 +99,9 @@ and GameServer(playerId: string) =
         )
 
     member this.QuitRoom() : JS.Promise<unit> = connection.invoke "QuitRoom" |> unbox
+
+    member this.KickPlayer(playerToKick: string) : JS.Promise<unit> =
+        connection.invokeWithArgs("KickPlayer", playerToKick) |> unbox
 
     member this.RejoinRoom() : JS.Promise<Room option> =
         connection.invoke "RejoinRoom"

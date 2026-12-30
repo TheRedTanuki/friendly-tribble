@@ -15,6 +15,49 @@ module private Message =
 module private Room =
     let encode = Room.encoder >> Encode.toString 4
 
+    let removePlayer playerId room =
+        let editPlateau plateau =
+            { plateau with
+                Points = plateau.Points |> Map.remove playerId
+                Answers = plateau.Answers |> Map.remove playerId
+                Cards = plateau.Cards |> Map.remove playerId }
+
+        room.Players <- room.Players |> Map.remove playerId
+        room.State <-
+            match room.State with
+            | RoomState.BeforeGame -> RoomState.BeforeGame
+            | RoomState.ChoosingAnswers plateau ->
+                let newPlateau = editPlateau plateau
+                let newPlateau =
+                    if plateau.QuestionMaster = playerId then
+                        let newMaster = room.Players.Keys |> Seq.randomChoice
+
+                        { newPlateau with
+                            QuestionMaster = newMaster
+                            Answers = newPlateau.Answers |> Map.remove newMaster }
+                    else
+                        newPlateau
+
+                if newPlateau.Answers.Count = room.Players.Count - 1 then
+                    newPlateau |> RoomState.ReadingAnswers
+                else
+                    newPlateau |> RoomState.ChoosingAnswers
+
+            | RoomState.ReadingAnswers plateau ->
+                let newPlateau = editPlateau plateau
+                let newPlateau =
+                    if plateau.QuestionMaster = playerId then
+                        let newMaster = room.Players.Keys |> Seq.randomChoice
+
+                        { newPlateau with
+                            QuestionMaster = newMaster
+                            CardToFill = newPlateau.CardsToFillStack.Pop()
+                            Answers = Map.empty }
+                    else
+                        newPlateau
+
+                newPlateau |> RoomState.ReadingAnswers
+
 module Code =
     let private characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray()
     let create () = String.Join("", Random().GetItems(characters, 4))
@@ -107,8 +150,8 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             room.Players <- room.Players |> Map.add playerId name
 
             // Notify room
-            (playerId, name)
-            |> Message.NewPlayerConnected
+            room.Players
+            |> Message.RoomPlayersChanged
             |> this.NotifyRoom room.Code
         )
         |> Option.map Room.encode
@@ -132,50 +175,48 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                 roomStore.Remove room.Code |> ignore
             else
 
-            let editPlateau plateau =
-                { plateau with
-                    Points = plateau.Points |> Map.remove playerId
-                    Answers = plateau.Answers |> Map.remove playerId
-                    Cards = plateau.Cards |> Map.remove playerId }
+            room |> Room.removePlayer playerId
 
-            room.Players <- room.Players |> Map.remove playerId
-            room.State <-
-                match room.State with
-                | RoomState.BeforeGame -> RoomState.BeforeGame
-                | RoomState.ChoosingAnswers plateau ->
-                    let newPlateau = editPlateau plateau
-                    let newPlateau =
-                        if plateau.QuestionMaster = playerId then
-                            let newMaster = room.Players.Keys |> Seq.randomChoice
-
-                            { newPlateau with
-                                QuestionMaster = newMaster
-                                Answers = newPlateau.Answers |> Map.remove newMaster }
-                        else
-                            newPlateau
-
-                    newPlateau |> RoomState.ChoosingAnswers
-                | RoomState.ReadingAnswers plateau ->
-                    let newPlateau = editPlateau plateau
-                    let newPlateau =
-                        if plateau.QuestionMaster = playerId then
-                            let newMaster = room.Players.Keys |> Seq.randomChoice
-
-                            { newPlateau with
-                                QuestionMaster = newMaster
-                                CardToFill = newPlateau.CardsToFillStack.Pop()
-                                Answers = Map.empty }
-                        else
-                            newPlateau
-
-                    newPlateau |> RoomState.ReadingAnswers
+            room.Players
+            |> Message.RoomPlayersChanged
+            |> this.NotifyRoom room.Code
 
             room.State
             |> Message.RoomStateChanged
             |> this.NotifyRoom room.Code
+
+            Message.Quit |> this.SendMessage playerId
         )
     )
 
+    member this.KickPlayer(playerToKick: string) = lock (fun () ->
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+
+        roomStore.Values
+        |> Seq.tryFind (_.Players >> Map.containsKey playerId)
+        |> Option.iter (fun room ->
+            let allowed =
+                room.Manager = playerId
+                ||
+                match room.State with
+                | RoomState.BeforeGame -> false
+                | RoomState.ChoosingAnswers plateau
+                | RoomState.ReadingAnswers plateau -> plateau.QuestionMaster = playerId
+
+            if not allowed then () else
+            room |> Room.removePlayer playerToKick
+
+            room.Players
+            |> Message.RoomPlayersChanged
+            |> this.NotifyRoom room.Code
+
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
+
+            Message.Quit |> this.SendMessage playerToKick
+        )
+    )
 
     member this.StartGame() = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
