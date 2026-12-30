@@ -226,12 +226,12 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
             if not room.State.IsBeforeGame then false else
 
             let answerCards =
-                Seq.init 100 (fun i -> { Text = string i })
+                Cards.answerCards
                 |> Seq.randomShuffle
                 |> Stack
 
             let cardsToFill =
-                Seq.init 100 (fun _ -> { Parts = [| Some "I prefer "; None; Some " over "; None |] })
+                Cards.cardsToFill
                 |> Seq.randomShuffle
                 |> Stack
 
@@ -240,7 +240,9 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                     if c <= 0 then
                         acc
                     else
-                        aux (c-1) (answerCards.Pop()::acc)
+                        match answerCards.TryPop() with
+                        | false, _ -> acc
+                        | true, newCard -> aux (c-1) (newCard::acc)
 
                 aux count []
 
@@ -327,7 +329,9 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
 
                     let newCards =
                         [ for _ = 1 to playedCards.Length do
-                            plateau.AnswerCardsStack.Pop() ]
+                            match plateau.AnswerCardsStack.TryPop() with
+                            | false, _ -> ()
+                            | true, card -> card ]
 
                     cards
                     |> List.filter (fun card -> // Remove used cards
@@ -338,18 +342,21 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                     |> List.append newCards
                 )
 
-            let newPlateau =
-                { plateau with
-                    QuestionMaster = answerPlayerId
-                    CardToFill = plateau.CardsToFillStack.Pop()
-                    Answers = Map.empty
-                    Points = newPoints
-                    Cards = newCards }
+            match plateau.CardsToFillStack.TryPop() with
+            | false, _ -> failwith "Martin, ici il n'y a plus de carte à remplir dans la pioche, donc il faut passer au ranking final. Je te laisse gérer."
+            | true, cardToFill ->
+                let newPlateau =
+                    { plateau with
+                        QuestionMaster = answerPlayerId
+                        CardToFill = cardToFill
+                        Answers = Map.empty
+                        Points = newPoints
+                        Cards = newCards }
 
-            room.State <- RoomState.ChoosingAnswers newPlateau
-            room.State
-            |> Message.RoomStateChanged
-            |> this.NotifyRoom room.Code
+                room.State <- RoomState.ChoosingAnswers newPlateau
+                room.State
+                |> Message.RoomStateChanged
+                |> this.NotifyRoom room.Code
         }
     )
 
