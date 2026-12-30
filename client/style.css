@@ -144,6 +144,7 @@ main {
 
 .you {
     display: inline-flex;
+    align-items: center;
     gap: 10px;
     color: var(--text-white);
 }
@@ -159,22 +160,17 @@ main {
 
 .playerCard {
     text-align: center;
-    text-align: center;
     white-space: nowrap;
     background-color: var(--brand-dark);
+    box-shadow: var(--brand-dark) 0 10px 20px -9px;
     padding: 3px 18px;
     border-radius:999px;
     color: var(--text-white);
 }
 
-.myPlayerCard {
-    text-align: center;
-    text-align: center;
-    white-space: nowrap;
+.mine {
     background-color: var(--brand-light);
-    padding: 3px 18px;
-    border-radius:999px;
-    color: var(--text-white);
+    box-shadow: var(--brand-light) 0 10px 20px -9px;
 }
 
 .handContainer {
