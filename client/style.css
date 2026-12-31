@@ -138,10 +138,6 @@ button {
     white-space: nowrap;
 }
 
-.start {
-    white-space: nowrap;
-}
-
 main {
     display: flex;
     flex-direction: column;
@@ -262,13 +258,14 @@ main {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    width: min-content;
+    max-width: 90%;
+    width: fit-content;
     margin: 10px;
     padding: 10px;
 }
 
 .answerToChoose {
-    white-space: nowrap;
+    border-radius: 10px;
 }
 
 .playersReadyContainer {
