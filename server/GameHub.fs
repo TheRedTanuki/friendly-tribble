@@ -29,7 +29,7 @@ module private Room =
             | RoomState.ChoosingAnswers plateau ->
                 let newPlateau = editPlateau plateau
                 let newPlateau =
-                    if plateau.QuestionMaster = playerId then
+                    if plateau.QuestionMaster = playerId then // The question master quits. We just replace they.
                         let newMaster = room.Players.Keys |> Seq.randomChoice
 
                         { newPlateau with
@@ -44,49 +44,28 @@ module private Room =
                     newPlateau |> RoomState.ChoosingAnswers
 
             | RoomState.ReadingAnswers plateau ->
-                let newPlateau = editPlateau plateau
-                let newPlateau =
-                    if plateau.QuestionMaster = playerId then
-                        let newMaster = room.Players.Keys |> Seq.randomChoice
-
-                        { newPlateau with
-                            QuestionMaster = newMaster
-                            CardToFill = newPlateau.CardsToFillStack.Pop()
-                            Answers = Map.empty }
+                let newMaster =
+                    if plateau.QuestionMaster = playerId then // Question master quits. We just replace they.
+                        room.Players.Keys |> Seq.randomChoice
                     else
-                        newPlateau
+                        plateau.QuestionMaster
 
-                newPlateau |> RoomState.ReadingAnswers
+                { editPlateau plateau with
+                    QuestionMaster = newMaster }
+                |> RoomState.ReadingAnswers
 
             | RoomState.Ranking plateau ->
-                let newPlateau = editPlateau plateau
-                let newPlateau =
-                    if plateau.QuestionMaster = playerId then
-                        let newMaster = room.Players.Keys |> Seq.randomChoice
-
-                        { newPlateau with
-                            QuestionMaster = newMaster
-                            CardToFill = newPlateau.CardsToFillStack.Pop()
-                            Answers = Map.empty }
+                let newMaster =
+                    if plateau.QuestionMaster = playerId then // Question master quits. We just replace they.
+                        room.Players.Keys |> Seq.randomChoice
                     else
-                        newPlateau
+                        plateau.QuestionMaster
 
-                newPlateau |> RoomState.Ranking
+                { editPlateau plateau with
+                    QuestionMaster = newMaster }
+                |> RoomState.Ranking
 
-            | RoomState.FinalRanking plateau ->
-                let newPlateau = editPlateau plateau
-                let newPlateau =
-                    if plateau.QuestionMaster = playerId then
-                        let newMaster = room.Players.Keys |> Seq.randomChoice
-
-                        { newPlateau with
-                            QuestionMaster = newMaster
-                            CardToFill = newPlateau.CardsToFillStack.Pop()
-                            Answers = Map.empty }
-                    else
-                        newPlateau
-
-                newPlateau |> RoomState.FinalRanking
+            | RoomState.FinalRanking _ -> room.State // Keep unchanged as it is the end of the game
 
 module Code =
     let private characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray()
@@ -359,10 +338,9 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
 
             // Not enough cards to renew every hand
             if plateau.AnswerCardsStack.Count < cardsToDistribute then
-                this.FinalRanking {
-                    plateau with
-                        Points = newPoints
-                }
+                room.State <-
+                    { plateau with Points = newPoints }
+                    |> RoomState.FinalRanking
             else
                 let newCards =
                     plateau.Cards |> Map.map (fun player cards ->
@@ -389,10 +367,9 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
 
                 match plateau.CardsToFillStack.TryPop() with
                 | false, _ ->
-                    this.FinalRanking {
-                        plateau with
-                            Points = newPoints
-                    }
+                    room.State <-
+                        { plateau with Points = newPoints }
+                        |> RoomState.FinalRanking
                 | true, cardToFill ->
                     let newPlateau =
                         { plateau with
@@ -403,27 +380,11 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                             Cards = newCards }
 
                     room.State <- RoomState.Ranking newPlateau
-                    room.State
-                    |> Message.RoomStateChanged
-                    |> this.NotifyRoom room.Code
-        }
-    )
 
-    member this.FinalRanking plateau = lock (fun () ->
-        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
-        option {
-            let! room =
-                roomStore.Values
-                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
-
-            if playerId <> plateau.QuestionMaster then do! None
-
-            room.State <- RoomState.FinalRanking plateau
             room.State
             |> Message.RoomStateChanged
             |> this.NotifyRoom room.Code
         }
-        |> ignore
     )
 
     member this.RankingEnd() = lock (fun () ->

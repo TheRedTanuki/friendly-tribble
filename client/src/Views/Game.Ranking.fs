@@ -36,7 +36,7 @@ let view
 
             room.Players.Value
             |> Map.toSeq
-            |> Seq.sortByDescending (fun (player, name) -> Map.find player plateau.Points)
+            |> Seq.sortByDescending (fun (player, _) -> Map.find player plateau.Points)
             |> Seq.mapi (fun i (player, name) ->
                 Html.div [
                     Attr.className "rankCard"
@@ -67,7 +67,7 @@ let view
                 Html.hr []
                 Html.button [
                     Html.text "Next round"
-                    onClick (rankingEnd) []
+                    onClick rankingEnd []
                 ]
         ]
     ]
