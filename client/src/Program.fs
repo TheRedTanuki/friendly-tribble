@@ -26,7 +26,7 @@ let app playerId (gameServer: GameServer) (state: State) =
     let state = Store.make state
 
     let quitRoom _ =
-        if window.confirm "Êtes-vous sûr de vouloir quitter ?" then
+        if window.confirm "Are you sure you want to quit ?" then
             gameServer.QuitRoom() |> Promise.iter (fun () ->
                 State.LookingForARoom |> Store.set state
             )

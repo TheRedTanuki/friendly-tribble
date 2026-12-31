@@ -114,5 +114,8 @@ and GameServer(playerId: string) =
     member this.ElectBestAnswer(playerId: string) : JS.Promise<bool> =
         connection.invokeWithArgs("ElectBestAnswer", playerId) |> unbox
 
+    member this.RankingEnd() : JS.Promise<unit> =
+        connection.invoke "RankingEnd" |> unbox
+
     member this.EnforceRoundEnd() : JS.Promise<unit> =
         connection.invoke "EnforceRoundEnd" |> unbox

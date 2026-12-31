@@ -155,7 +155,7 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                             newPlateau
 
                     newPlateau |> RoomState.ChoosingAnswers
-                | RoomState.ReadingAnswers plateau ->
+                | RoomState.ReadingAnswers plateau | RoomState.Ranking plateau ->
                     let newPlateau = editPlateau plateau
                     let newPlateau =
                         if plateau.QuestionMaster = playerId then
@@ -305,12 +305,34 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                     Points = newPoints
                     Cards = newCards }
 
-            room.State <- RoomState.ChoosingAnswers newPlateau
+            room.State <- RoomState.Ranking newPlateau
             room.State
             |> Message.RoomStateChanged
             |> this.NotifyRoom room.Code
         }
     )
+
+    member this.RankingEnd() = lock (fun () ->
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+        option {
+            let! room =
+                roomStore.Values
+                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
+
+            let! plateau =
+                match room.State with
+                | RoomState.Ranking plateau -> Some plateau
+                | _ -> None
+
+            if playerId <> plateau.QuestionMaster then do! None
+
+            room.State <- RoomState.ChoosingAnswers plateau
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
+        }
+        |> ignore
+        )
 
     member this.EnforceRoundEnd() = lock (fun () ->
         let playerId = playerStore.PlayerId[this.Context.ConnectionId]
