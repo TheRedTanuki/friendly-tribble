@@ -10,6 +10,7 @@ let view
     (plateau: Plateau)
     (room: Room)
     (gameServer: GameServer)
+    isFinalRanking
     =
 
     let rankingEnd _ =
@@ -62,7 +63,7 @@ let view
             |> Html.divc "rankingContainer"
 
 
-            if playerId = plateau.QuestionMaster then
+            if playerId = plateau.QuestionMaster && not isFinalRanking then
                 Html.hr []
                 Html.button [
                     Html.text "Next round"
