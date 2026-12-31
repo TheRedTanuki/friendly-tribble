@@ -1,5 +1,6 @@
 module Views.Game.ChoosingAnswers
 
+open Browser
 open Shared
 open Hubs
 open Sutil
@@ -72,6 +73,11 @@ let questionMasterView plateau (room: Room) (gameServer: GameServer) =
                 Html.div [
                     Attr.className "playerCard"
                     text name
+                    onClick (fun _ ->
+                        if window.confirm($"Êtes-vous sûr de vouloir éjecter {name} ?") then
+                            gameServer.KickPlayer(player)
+                            |> Promise.start
+                    ) []
                 ]
                 if plateau.Answers |> Map.containsKey player then
                     Html.div [

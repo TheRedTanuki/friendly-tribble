@@ -229,7 +229,7 @@ main {
 .answerButton {
     background-color: #ff000000;
     box-shadow: none;
-    width: min-content;
+    width: revert;
     border-radius: 0px;
     padding: 8px 18px;
     font-size: large;
@@ -238,7 +238,7 @@ main {
 
 .answerButtonSelected {
     background-color: #00000000;
-    width: min-content;
+    width: revert;
     border-radius: 999px;
     border-style: solid;
     border-color: var(--accent);

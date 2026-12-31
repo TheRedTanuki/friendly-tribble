@@ -40,6 +40,13 @@ let app playerId (gameServer: GameServer) (state: State) =
 
             | State.InRoom room ->
                 fragment [
+                    disposeOnUnmount [
+                        // Reset state when kicked
+                        room.JustQuit.Subscribe(fun () ->
+                            State.LookingForARoom |> Store.set state
+                        )
+                    ]
+
                     Html.button [
                         Attr.style [
                             Css.positionAbsolute

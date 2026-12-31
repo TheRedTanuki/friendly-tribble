@@ -36,5 +36,6 @@ type Room =
       mutable State: RoomState }
 
 type Message =
-    | NewPlayerConnected of playerId: string * name: string
+    | RoomPlayersChanged of Map<string, string>
     | RoomStateChanged of RoomState
+    | Quit

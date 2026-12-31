@@ -1,0 +1,16 @@
+services:
+  server:
+    build: .
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.albedo0-boire-sorbet-https.rule=(Host(`albedo0-boire-sorbet.titaye.dev`))
+      - traefik.http.routers.albedo0-boire-sorbet-https.tls=true
+      - traefik.http.routers.albedo0-boire-sorbet-https.tls.certresolver=myresolver
+      - traefik.http.routers.albedo0-boire-sorbet.rule=(Host(`albedo0-boire-sorbet.titaye.dev`))
+    networks:
+      - web
+    restart: always
+
+networks:
+  web:
+    external: true
