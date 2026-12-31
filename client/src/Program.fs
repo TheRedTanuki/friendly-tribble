@@ -53,6 +53,7 @@ let app playerId (gameServer: GameServer) (state: State) =
                             Css.top 10
                             Css.right 10
                             Css.backgroundColor "var(--danger)"
+                            Css.boxShadow "var(--danger) 0 10px 20px -10px"
                             "width", "revert"
                         ]
 

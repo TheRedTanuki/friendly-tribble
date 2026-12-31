@@ -49,6 +49,7 @@ let view enteredRoom (gameServer: GameServer) =
     Html.form [
         disposeOnUnmount [ roomCode; name; stressRoomCode; stressName ]
         on "submit" onSubmitJoin [ PreventDefault ]
+        Attr.className "roomSelection"
 
         Html.h1 "LOOKING FOR A ROOM"
 
@@ -66,6 +67,7 @@ let view enteredRoom (gameServer: GameServer) =
                 Html.input [
                     Attr.typeText
                     Attr.placeholder "ROOM CODE"
+                    Attr.maxLength 4
                     Bind.attr("value", roomCode)
                     Bind.toggleClass (stressRoomCode, "stressed")
                 ]
