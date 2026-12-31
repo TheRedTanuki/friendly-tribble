@@ -48,7 +48,7 @@ let view
                         Attr.className "rankPlayerCard"
                         if player = playerId then Attr.className "mine"
                         Attr.className ("rank"+(string i))
-                        text name
+                        Html.label [ text name ]
                     ]
                     Html.div [
                         if player = playerId then Attr.className "mine"

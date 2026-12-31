@@ -14,6 +14,7 @@
   --gold: #e4bf06;
   --silver: #c0c0c0;
   --bronze: #9b7337;
+  --maxWidth: 80%;
 }
 
 body {
@@ -41,32 +42,37 @@ h1 {
     color: var(--text-white);
 }
 
+.roomSelection {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+    max-width: var(--maxWidth);
+}
+
 .roomSelector {
     border-radius:999px;
     background-color: var(--surface);
-    display: inline-flex;
+    display: flex;
     flex-direction: row;
     gap: 10px;
-    margin: 10px;
     border: 1px solid var(--brand-dark);
     box-shadow: var(--surface) 0 10px 20px -12px;
     padding: 10px;
     opacity: 1;
     outline: 0 solid transparent;
     border: 0;
+    width: 100%;
 }
 
 .roomDisplay {
     border-radius:19px;
     background-color: var(--surface);
     display: inline-block;
-    width: min-content;
+    width: max-content;
     margin: 10px;
     padding: 10px;
-}
-
-.joinRoom {
-    width: 100%;
+    max-width: var(--maxWidth);
 }
 
 input {
@@ -79,14 +85,25 @@ input {
     border: 0;
 }
 
+.roomSelection > input {
+    box-shadow: var(--surface) 0 10px 20px -10px;
+    min-width: 0;
+    max-width: 100%;
+}
+
 input.stressed {
-    border: solid 4px red;
+    border: solid 4px var(--danger);
 }
 
 input[type="submit"] {
     color: #FFFFFF;
     background: var(--background-top);
     box-shadow: var(--background-top) 0 10px 20px -10px;
+    width: 100%;
+}
+
+.joinRoom {
+    flex: 0 0 50%;
 }
 
 .createRoom {
@@ -150,11 +167,15 @@ main {
     align-items: center;
     gap: 10px;
     color: var(--text-white);
+    white-space: nowrap;
+    max-width: var(--maxWidth);
 }
 
 .idCard {
     width: min-content;
     white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
     background-color: var(--brand-light);
     padding: 3px 18px;
     border-radius:999px;
@@ -164,6 +185,9 @@ main {
 .playerCard {
     text-align: center;
     white-space: nowrap;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    overflow: hidden;
     background-color: var(--brand-dark);
     box-shadow: var(--brand-dark) 0 10px 20px -9px;
     padding: 3px 18px;
@@ -189,16 +213,17 @@ main {
     width: max-content;
     min-width: 100%;
     padding: 10px 20px;
+    height: 100%;
 }
 
 .card {
-    flex: 0 0 auto;
     margin-right: -20px;
     border-radius: 20px;
     background-color: var(--brand-light);
     box-shadow: var(--text-black) -10px 0 20px -20px;
-    width: 330px;
     height: 500px;
+    max-height: 60%;
+    aspect-ratio: 5/7;
     scroll-snap-align: start;
 }
 
@@ -376,10 +401,11 @@ main {
     background-color: var(--surface);
     display: flex;
     flex-direction: column;
-    width: min-content;
+    width: fit-content;
     margin: 10px;
     padding: 10px;
     white-space: nowrap;
+    max-width: var(--maxWidth);
 }
 
 .rankingPanel hr {
@@ -388,11 +414,12 @@ main {
 
 .rankingContainer {
     display: grid;
-    grid-template-columns: max-content max-content max-content;
+    grid-template-columns: max-content minmax(0, max-content) max-content;
     align-items: center;
     gap: 8px 10px;
     padding: 10px;
     font-weight: 700;
+    max-width: 100%;
 }
 
 .rankCard {
@@ -410,6 +437,12 @@ main {
     padding: 3px 18px;
     border-radius:999px;
     color: var(--text-white);
+}
+
+.rankPlayerCard label {
+    max-width: 100%;
+    text-overflow: ellipsis;
+    overflow: hidden;
 }
 
 .pointsRank {
