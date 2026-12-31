@@ -1,5 +1,6 @@
 module Views.Game.ChoosingAnswers
 
+open System
 open Browser
 open Shared
 open Hubs
@@ -109,6 +110,7 @@ let questionMasterView plateau (room: Room) (gameServer: GameServer) =
 let notQuestionMasterView playerId plateau (gameServer: GameServer) =
     let holeCount = plateau.CardToFill.HoleCount
     let answered = Store.make false
+    let customCard = Store.make { Text = "" }
 
     // Card selection management
     let selectedCards = Store.make (Array.create holeCount None)
@@ -118,7 +120,7 @@ let notQuestionMasterView playerId plateau (gameServer: GameServer) =
         selectedCards.Value
         |> Array.contains (Some card)
 
-    let selectCard card _ =
+    let selectCard card (_: Types.Event) =
         if isCardSelected card then () else
         if Store.get answered then () else
         if holeCount <= 0 then () else
@@ -174,6 +176,34 @@ let notQuestionMasterView playerId plateau (gameServer: GameServer) =
             Attr.className "handContainer"
             Html.div [
                 Attr.className "hand"
+
+                Html.buttonc "card" [
+                    Bind.toggleClass(
+                        selectedCards |> Store.map (fun _ -> isCardSelected customCard.Value),
+                        "selected",
+                        "notSelected"
+                    )
+
+                    Html.input [
+                        Attr.typeText
+                        Bind.attr("value", fun t ->
+                            { Text = t } |> Store.set customCard
+                        )
+
+                        // Disable when selected
+                        selectedCards
+                        |> Store.map (fun _ -> isCardSelected customCard.Value)
+                        |> Attr.disabled
+
+                        onClick ignore [ StopPropagation ]
+                    ]
+
+                    onClick (fun e ->
+                        if String.IsNullOrWhiteSpace customCard.Value.Text then () else
+                        selectCard customCard.Value e
+                    ) []
+                ]
+
                 yield! plateau.Cards[playerId] |> List.map (fun card ->
                     Html.button [
                         Bind.className (
