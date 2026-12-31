@@ -96,7 +96,7 @@ let questionMasterView plateau (room: Room) (gameServer: GameServer) =
         // Force round to finish
         if plateau.Answers.Count >= 1 then
             Html.button [
-                text "Forcer la fin du tour"
+                text "Force end of turn"
                 onClick enforceRoundEnd []
 
                 Attr.style [

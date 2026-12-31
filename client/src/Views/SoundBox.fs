@@ -45,7 +45,9 @@ let view =
                                     pluhSound.play()
                                 ) []
                             ]
-                            Html.hr []
+                            Html.hr [
+                                Attr.className "soundboxSeparation"
+                            ]
                             Html.button [
                                 Attr.className "soundbuzzer sound2"
                                 Html.img [
@@ -56,7 +58,9 @@ let view =
                                     metalPipeSound.play()
                                 ) []
                             ]
-                            Html.hr []
+                            Html.hr [
+                                Attr.className "soundboxSeparation"
+                            ]
                             Html.button [
                                 Attr.className "soundbuzzer sound3"
                                 Html.img [

@@ -48,7 +48,7 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
                 Html.div [
                     Attr.className (
                         if player = playerId then
-                            "myPlayerCard"
+                            "playerCard mine"
                         else
                             "playerCard"
                     )

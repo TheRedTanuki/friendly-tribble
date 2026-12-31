@@ -58,6 +58,36 @@ module private Room =
 
                 newPlateau |> RoomState.ReadingAnswers
 
+            | RoomState.Ranking plateau ->
+                let newPlateau = editPlateau plateau
+                let newPlateau =
+                    if plateau.QuestionMaster = playerId then
+                        let newMaster = room.Players.Keys |> Seq.randomChoice
+
+                        { newPlateau with
+                            QuestionMaster = newMaster
+                            CardToFill = newPlateau.CardsToFillStack.Pop()
+                            Answers = Map.empty }
+                    else
+                        newPlateau
+
+                newPlateau |> RoomState.Ranking
+
+            | RoomState.FinalRanking plateau ->
+                let newPlateau = editPlateau plateau
+                let newPlateau =
+                    if plateau.QuestionMaster = playerId then
+                        let newMaster = room.Players.Keys |> Seq.randomChoice
+
+                        { newPlateau with
+                            QuestionMaster = newMaster
+                            CardToFill = newPlateau.CardsToFillStack.Pop()
+                            Answers = Map.empty }
+                    else
+                        newPlateau
+
+                newPlateau |> RoomState.FinalRanking
+
 module Code =
     let private characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray()
     let create () = String.Join("", Random().GetItems(characters, 4))
@@ -201,7 +231,9 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                 match room.State with
                 | RoomState.BeforeGame -> false
                 | RoomState.ChoosingAnswers plateau
-                | RoomState.ReadingAnswers plateau -> plateau.QuestionMaster = playerId
+                | RoomState.ReadingAnswers plateau
+                | RoomState.Ranking plateau
+                | RoomState.FinalRanking plateau -> plateau.QuestionMaster = playerId
 
             if not allowed then () else
             room |> Room.removePlayer playerToKick
@@ -320,44 +352,100 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                     | Some p -> Some (p+1)
                 )
 
-            let newCards =
-                plateau.Cards |> Map.map (fun player cards ->
-                    let playedCards =
-                        plateau.Answers
-                        |> Map.tryFind player
-                        |> Option.defaultValue Array.empty
+            let cardsToDistribute =
+                plateau.Answers
+                |> Map.toSeq
+                |> Seq.sumBy (fun (_, cards) -> cards.Length)
 
-                    let newCards =
-                        [ for _ = 1 to playedCards.Length do
-                            match plateau.AnswerCardsStack.TryPop() with
-                            | false, _ -> ()
-                            | true, card -> card ]
-
-                    cards
-                    |> List.filter (fun card -> // Remove used cards
-                        playedCards
-                        |> Array.contains card
-                        |> not
-                    )
-                    |> List.append newCards
-                )
-
-            match plateau.CardsToFillStack.TryPop() with
-            | false, _ -> failwith "Martin, ici il n'y a plus de carte à remplir dans la pioche, donc il faut passer au ranking final. Je te laisse gérer."
-            | true, cardToFill ->
-                let newPlateau =
-                    { plateau with
-                        QuestionMaster = answerPlayerId
-                        CardToFill = cardToFill
-                        Answers = Map.empty
+            // Not enough cards to renew every hand
+            if plateau.AnswerCardsStack.Count < cardsToDistribute then
+                this.FinalRanking {
+                    plateau with
                         Points = newPoints
-                        Cards = newCards }
+                }
+            else
+                let newCards =
+                    plateau.Cards |> Map.map (fun player cards ->
+                        let playedCards =
+                            plateau.Answers
+                            |> Map.tryFind player
+                            |> Option.defaultValue Array.empty
 
-                room.State <- RoomState.ChoosingAnswers newPlateau
-                room.State
-                |> Message.RoomStateChanged
-                |> this.NotifyRoom room.Code
+                        let newCards =
+                            [ for _ = 1 to playedCards.Length do
+                                match plateau.AnswerCardsStack.TryPop() with
+                                | false, _ -> ()
+                                | true, card ->
+                                    card ]
+
+                        cards
+                        |> List.filter (fun card -> // Remove used cards
+                            playedCards
+                            |> Array.contains card
+                            |> not
+                        )
+                        |> List.append newCards
+                    )
+
+                match plateau.CardsToFillStack.TryPop() with
+                | false, _ ->
+                    this.FinalRanking {
+                        plateau with
+                            Points = newPoints
+                    }
+                | true, cardToFill ->
+                    let newPlateau =
+                        { plateau with
+                            QuestionMaster = answerPlayerId
+                            CardToFill = cardToFill
+                            Answers = Map.empty
+                            Points = newPoints
+                            Cards = newCards }
+
+                    room.State <- RoomState.Ranking newPlateau
+                    room.State
+                    |> Message.RoomStateChanged
+                    |> this.NotifyRoom room.Code
         }
+    )
+
+    member this.FinalRanking plateau = lock (fun () ->
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+        option {
+            let! room =
+                roomStore.Values
+                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
+
+            if playerId <> plateau.QuestionMaster then do! None
+
+            room.State <- RoomState.FinalRanking plateau
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
+        }
+        |> ignore
+    )
+
+    member this.RankingEnd() = lock (fun () ->
+        let playerId = playerStore.PlayerId[this.Context.ConnectionId]
+        option {
+            let! room =
+                roomStore.Values
+                |> Seq.tryFind (_.Players >> Map.containsKey playerId)
+
+            let! plateau =
+                match room.State with
+                | RoomState.Ranking plateau -> Some plateau
+                | _ -> None
+
+            if playerId <> plateau.QuestionMaster then do! None
+
+            room.State <- RoomState.ChoosingAnswers plateau
+            room.State
+            |> Message.RoomStateChanged
+            |> this.NotifyRoom room.Code
+        }
+        |> ignore
     )
 
     member this.EnforceRoundEnd() = lock (fun () ->

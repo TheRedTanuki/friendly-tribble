@@ -27,6 +27,8 @@ type RoomState =
     | BeforeGame
     | ChoosingAnswers of Plateau // Each player have to choose cards to fill the blanks
     | ReadingAnswers of Plateau  // The Question Master has to read the answers and choose the best one
+    | Ranking of Plateau // View current ranking
+    | FinalRanking of Plateau
 
 type Room =
     { Code: string

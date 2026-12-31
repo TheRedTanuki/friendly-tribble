@@ -10,7 +10,9 @@ let view playerId gameServer (room: Room) =
         room.State |> Store.mapDistinct (function
             | RoomState.BeforeGame -> None
             | RoomState.ChoosingAnswers plateau
-            | RoomState.ReadingAnswers plateau ->
+            | RoomState.ReadingAnswers plateau
+            | RoomState.Ranking plateau
+            | RoomState.FinalRanking plateau ->
                 plateau.Points
                 |> Map.tryFind playerId
                 |> Option.defaultValue -67
@@ -35,7 +37,7 @@ let view playerId gameServer (room: Room) =
                     |> text
                 ]
         )
-        
+
         // Main view
         Bind.el(room.State, function
             | RoomState.BeforeGame -> Lobby.view playerId room gameServer
@@ -45,6 +47,10 @@ let view playerId gameServer (room: Room) =
 
             | RoomState.ReadingAnswers plateau ->
                 Game.ReadingAnswers.view playerId plateau gameServer
+            | RoomState.Ranking plateau ->
+                Game.Ranking.view playerId plateau room gameServer false
+            | RoomState.FinalRanking plateau ->
+                Game.Ranking.view playerId plateau room gameServer true
         )
 
         SoundBox.view
