@@ -1,10 +1,9 @@
 module Views.Lobby
 
+open Browser
 open Hubs
 open Sutil
 open Sutil.CoreElements
-
-open Browser.Navigator
 
 let view (playerId: string) (room: Room) (gameServer: GameServer) =
     let copyRoomCode _ =
@@ -33,7 +32,11 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
             Html.text "You are "
             Html.div [
                 Attr.className "idCard"
-                Html.text (room.Players.Value |> Map.find playerId)
+                Html.text (
+                    room.Players.Value
+                    |> Map.tryFind playerId
+                    |> Option.defaultValue "You are not in the room. Impostor."
+                )
             ]
         ]
 
@@ -49,7 +52,14 @@ let view (playerId: string) (room: Room) (gameServer: GameServer) =
                         else
                             "playerCard"
                     )
-                    Html.text name
+
+                    text name
+                    onClick (fun _ ->
+                        if not room.IsManager || player = playerId then () else
+                        if window.confirm($"Êtes-vous sûr de vouloir éjecter {name} ?") then
+                            gameServer.KickPlayer(player)
+                            |> Promise.start
+                    ) []
                 ]
             ))
             |> List.singleton

@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\shared\Shared.fsproj" />
+    <Compile Include="Cards.fs" />
     <Compile Include="GameHub.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

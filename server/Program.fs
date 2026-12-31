@@ -1,6 +1,7 @@
 ﻿module Server.Program
 
 open Microsoft.AspNetCore.Builder
+open Microsoft.AspNetCore.Http
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Hosting
 
@@ -37,6 +38,9 @@ let main args =
     app.UseAuthorization() |> ignore
     app.UseCors() |> ignore
 
+    app.MapGet("/", RequestDelegate(fun args ->
+        args.Response.WriteAsync("Hello from albedo0-boire-sorbet.titaye.dev")
+    )) |> ignore
     app.MapHub<Hubs.GameHub>("/hub").RequireCors("policy") |> ignore
 
     app.Run()
